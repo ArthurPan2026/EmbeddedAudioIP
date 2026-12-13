@@ -1,0 +1,51 @@
+{
+  "design": "ea_system_wrapper",
+  "date": "2026-12-13",
+  "target": "xc7z020clg400-1",
+  "vivado": "2025.2.1",
+  "profile": {
+    "rate": 48000,
+    "bits": 24,
+    "slot": 32,
+    "source": 1
+  },
+  "route": {
+    "wns_ns": 1.313,
+    "whs_ns": 0.224,
+    "tns_ns": 0,
+    "ths_ns": 0,
+    "cdc_critical": 0,
+    "cdc_warning": 115,
+    "drc_warning": 8,
+    "drc_error": 0
+  },
+  "jtag": [
+    {
+      "mode": "digital",
+      "seconds": 2,
+      "frames": 96001,
+      "tx": 96001,
+      "rx": 96001,
+      "errors": 0,
+      "peak": [
+        524288,
+        262144
+      ]
+    },
+    {
+      "mode": "line_unconnected",
+      "seconds": 10,
+      "frames": 480000,
+      "tx": 480000,
+      "rx": 480000,
+      "errors": 0
+    }
+  ],
+  "analog_loopback": null,
+  "sha256": {
+    "build/zybo/ea_system_wrapper.bit": "b2d0ea128e6e4bc45a191f6274fd5744088d0fd8c96b7e547607d456ba70425f",
+    "build/zybo/audio.xsa": "1ccfa22c5fb3626966ce945b4186a81e9e996e39f5ac60a311519e5fb2a1b1c8",
+    "build/vitis-final/audio_demo/build/audio_demo.elf": "2736d8f53b4c0468ce588bd422f2edb326fff3ef806524a33e3690664188468e",
+    "build/vitis-final/ea_platform/hw/sdt/ps7_init.tcl": "24cc6d854aa7de05a066e50064ac5faf9589fff6b43236f23ccdbd1120b1e208"
+  }
+}

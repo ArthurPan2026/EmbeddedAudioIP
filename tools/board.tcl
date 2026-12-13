@@ -1,0 +1,81 @@
+set root [pwd]
+set out $root/build/zybo
+file mkdir $out
+create_project -force audio $out -part xc7z020clg400-1
+set_property board_part digilentinc.com:zybo-z7-20:part0:1.2 [current_project]
+set_property target_language Verilog [current_project]
+set_property ip_repo_paths $root/build/ip_repo [current_project]
+update_ip_catalog
+add_files examples/zybo/ea_tone.v
+create_bd_design ea_system
+set ps [create_bd_cell -type ip -vlnv xilinx.com:ip:processing_system7:5.5 ps]
+apply_bd_automation -rule xilinx.com:bd_rule:processing_system7 -config {make_external "FIXED_IO, DDR" apply_board_preset "1" Master "Disable" Slave "Disable"} $ps
+set_property -dict {CONFIG.PCW_USE_M_AXI_GP0 1 CONFIG.PCW_FPGA0_PERIPHERAL_FREQMHZ 100 CONFIG.PCW_I2C0_PERIPHERAL_ENABLE 1 CONFIG.PCW_I2C0_I2C0_IO EMIO} $ps
+make_bd_intf_pins_external [get_bd_intf_pins ps/IIC_0]
+set_property name audio_iic [get_bd_intf_ports IIC_0*]
+create_bd_cell -type ip -vlnv panfpga.org:audio:embedded_audio_ip:1.0 audio
+create_bd_cell -type module -reference ea_tone tone
+create_bd_cell -type ip -vlnv xilinx.com:ip:axi_interconnect:2.1 ctrl
+set_property CONFIG.NUM_MI 1 [get_bd_cells ctrl]
+create_bd_cell -type ip -vlnv xilinx.com:ip:proc_sys_reset:5.0 rst
+connect_bd_intf_net [get_bd_intf_pins ps/M_AXI_GP0] [get_bd_intf_pins ctrl/S00_AXI]
+connect_bd_intf_net [get_bd_intf_pins ctrl/M00_AXI] [get_bd_intf_pins audio/s_axi]
+connect_bd_intf_net [get_bd_intf_pins tone/m_axis] [get_bd_intf_pins audio/s_axis_pcm_tx]
+foreach pin {ps/M_AXI_GP0_ACLK ctrl/ACLK ctrl/S00_ACLK ctrl/M00_ACLK rst/slowest_sync_clk audio/aclk audio/audio_ref_clk tone/aclk} {
+ connect_bd_net [get_bd_pins ps/FCLK_CLK0] [get_bd_pins $pin]
+}
+connect_bd_net [get_bd_pins ps/FCLK_RESET0_N] [get_bd_pins rst/ext_reset_in]
+foreach pin {ctrl/ARESETN ctrl/S00_ARESETN ctrl/M00_ARESETN audio/aresetn tone/aresetn} {
+ connect_bd_net [get_bd_pins rst/peripheral_aresetn] [get_bd_pins $pin]
+}
+create_bd_cell -type ip -vlnv xilinx.com:ip:xlconstant:1.1 one
+foreach pin {audio/m_axis_pcm_rx_tready audio/m_axis_pcm_monitor_tready rst/dcm_locked} {
+ connect_bd_net [get_bd_pins one/dout] [get_bd_pins $pin]
+}
+foreach pin {mclk_out bclk tx_lrclk rx_lrclk tx_sdata rx_sdata codec_muten} {
+ set direction [expr {$pin eq "rx_sdata" ? "I" : "O"}]
+ connect_bd_net [create_bd_port -dir $direction $pin] [get_bd_pins audio/$pin]
+}
+assign_bd_address -offset 0x43C00000 -range 4K -target_address_space [get_bd_addr_spaces ps/Data] [get_bd_addr_segs -of_objects [get_bd_intf_pins audio/s_axi]]
+validate_bd_design
+save_bd_design
+set bd [get_files ea_system.bd]
+set_property synth_checkpoint_mode None $bd
+generate_target all $bd
+add_files [make_wrapper -files $bd -top]
+set_property top ea_system_wrapper [current_fileset]
+add_files -fileset constrs_1 [list examples/zybo/board.xdc ip/constraints/ea_cdc.xdc]
+synth_design -top ea_system_wrapper -part xc7z020clg400-1
+opt_design
+set_clock_uncertainty -setup 0.550 [get_clocks]
+place_design
+phys_opt_design
+set_clock_uncertainty -hold 0.215 [get_clocks]
+route_design
+set_clock_uncertainty -setup 0 [get_clocks]
+set_clock_uncertainty -hold 0 [get_clocks]
+report_timing_summary -report_unconstrained -file $out/timing.rpt
+report_timing -delay_type min_max -to [get_ports {tx_lrclk rx_lrclk tx_sdata}] -max_paths 8 -file $out/tx.rpt
+report_timing -delay_type min_max -max_paths 4 -from [get_ports rx_sdata] -file $out/rx.rpt
+report_utilization -file $out/util.rpt
+report_cdc -details -file $out/cdc.rpt
+report_bus_skew -file $out/skew.rpt
+report_clocks -file $out/clocks.rpt
+report_drc -file $out/drc.rpt
+write_checkpoint -force $out/route.dcp
+foreach check {max min} {
+ set required [expr {$check eq "max" ? 0.5 : 0.2}]
+ set slack [get_property SLACK [get_timing_paths -delay_type $check -max_paths 1]]
+ if {$slack < $required} {error "Audio $check slack $slack below $required"}
+}
+foreach report {cdc skew} {
+ set fd [open $out/$report.rpt]
+ set report_text [read $fd]
+ close $fd
+ if {[regexp {VIOLATED|CDC-[0-9]+\s+Critical|No bus skew constraints} $report_text]} {
+   error "Audio report failed: $report"
+ }
+}
+write_bitstream -force $out/ea_system_wrapper.bit
+write_hw_platform -fixed -force -file $out/audio.xsa
+puts "EA_BOARD_OK"

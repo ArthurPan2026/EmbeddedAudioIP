@@ -1,0 +1,65 @@
+schema_version = 2
+[project]
+id = "embedded-audio-ip"
+name = "EmbeddedAudioIP"
+profile = "custom"
+version = "0.1.0"
+
+[build]
+output_dir = "build/fpga-flow"
+[delivery]
+format = "local_bundle"
+[intake]
+project_type = "migrated_project_manifest"
+package_source_roots = ["ip","software","contracts","LICENSES"]
+software_source_roots = []
+[intake.entrypoints]
+[iteration]
+default_mode = "fast"
+fast_suites = []
+[iteration.rules]
+[release]
+required_suites = []
+optional_suites = []
+[tests]
+source_roots = ["tests"]
+[[tests.bench]]
+name = "tb_audio"
+sources = ["tests/tb_audio.sv"]
+top = "tb_audio"
+
+[workflow]
+schema_version = 1
+[workflow.project]
+name = "EmbeddedAudioIP"
+[workflow.flow]
+max_parallel_stages = 1
+output_dir = "build/fpga-flow"
+[workflow.toolchains.python]
+command = ["python3"]
+version_args = ["--version"]
+[workflow.toolchains.vivado]
+command = ["vivado"]
+version_args = ["-version"]
+expected_version = "vivado v2025.2.1"
+[workflow.suites]
+default = ["sim"]
+[workflow.stages.sim]
+kind = "test"
+description = "Serial, AXI, FIFO and codec checks"
+command = ["python3", "tools/check.py", "--result", "{out_dir}/tests/audio.txt"]
+inputs = ["ip/**","software/**","tests/**","tools/check.py","contracts/**"]
+outputs = ["build/fpga-flow/tests/audio.txt"]
+success_markers = ["EA_CHECK_OK"]
+timeout_seconds = 1200
+toolchains = ["python"]
+[workflow.stages.release]
+needs = ["sim"]
+kind = "build"
+description = "Check audio profiles and package the IP and PS driver pair"
+command = ["python3", "tools/release.py", "{out_dir}/artifacts/releases"]
+inputs = ["ip/**","software/**","contracts/**","LICENSES/**","examples/**","tools/**","tests/**","VERSION","fpga-project.toml"]
+outputs = ["build/fpga-flow/artifacts/releases/EmbeddedAudioIP-0.1.0-vivado-2025.2.1.zip","build/fpga-flow/artifacts/releases/EmbeddedAudioIP-PS-Zynq7000-0.1.0.zip","build/fpga-flow/artifacts/releases/SHA256SUMS"]
+success_markers = ["EA_RELEASE_OK"]
+timeout_seconds = 1200
+toolchains = ["python","vivado"]

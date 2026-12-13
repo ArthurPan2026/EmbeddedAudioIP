@@ -1,0 +1,12 @@
+build/
+.Xil/
+*.jou
+*.log
+*.str
+__pycache__/
+fpga-flow.local.toml
+*.pb
+*.wdb
+xsim.dir/
+clockInfo.txt
+tight_setup_hold_pins.txt
