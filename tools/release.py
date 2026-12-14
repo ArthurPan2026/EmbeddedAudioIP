@@ -42,7 +42,7 @@ with tempfile.TemporaryDirectory(dir=out) as td:
     for p in files("ip/hdl"):
         assert (comp/"src"/p.name).read_bytes()==p.read_bytes()
     archive(f"EmbeddedAudioIP-{version}-vivado-2025.2.1.zip","embedded-audio-ip",
-            [(str(p.relative_to(td)),p) for p in files(comp)]+[(str(p),p) for p in files("ip/constraints")])
+            [(str(p.relative_to(td)),p) for p in files(comp)]+[(str(p),p) for p in files("ip/constraints")+files("ip/adapters")])
 archive(f"EmbeddedAudioIP-PS-Zynq7000-{version}.zip","embedded-audio-ip-ps-zynq7000",
         [("Audio/Lib/"+p.name,p) for p in files("software")])
 (out/"SHA256SUMS").write_text("\n".join(sums)+"\n")

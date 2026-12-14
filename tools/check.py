@@ -18,7 +18,7 @@ for name,value in regs.items():
 def sim(top, *params):
     file=out/top
     run("iverilog","-g2012","-DEA_SIM","-Iip/hdl","-s",top,"-o",file,*params,
-        *Path("ip/hdl").glob("*.v"),*Path("ip/hdl").glob("*.sv"),"tests/"+top+".sv")
+        *Path("ip/adapters").glob("*.sv"),*Path("ip/hdl").glob("*.v"),*Path("ip/hdl").glob("*.sv"),"tests/"+top+".sv")
     run("vvp",file)
 
 if __name__=="__main__":
@@ -32,10 +32,11 @@ if __name__=="__main__":
             for bits,slot in [(16,16),(16,32),(24,32)]:
                 sim("tb_audio",f"-Ptb_audio.RATE={rate}",f"-Ptb_audio.BITS={bits}",f"-Ptb_audio.SLOT={slot}")
         sim("tb_axil")
+        sim("tb_held")
         run("gcc","-std=c11","-Wall","-Wextra","-Werror","-Isoftware","software/ssm2603.c","tests/codec.c","-o",out/"codec")
         run(out/"codec")
         run("yosys","-q","-p","read_verilog -formal -sv ip/hdl/ea_queue.sv; chparam -set DEPTH 4 ea_queue; prep -top ea_queue; memory_map; async2sync; chformal -lower; opt; sat -verify -prove-asserts -set-assumes -seq 12")
         print("EA_CHECK_OK")
         if args.result:
             args.result.parent.mkdir(parents=True,exist_ok=True)
-            args.result.write_text("21 serial profiles, AXI-Lite, codec host and FIFO BMC passed\n")
+            args.result.write_text("held PCM, 21 serial profiles, AXI-Lite, codec host and FIFO BMC passed\n")
