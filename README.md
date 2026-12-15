@@ -10,11 +10,19 @@ A full-duplex stereo I²S master for Zynq-7000. Connect AXI4-Stream PCM to an ex
 
 *Fig. 1. Solid arrows carry samples. The monitor returns consumed PCM before DAC gain and mute. Dashed arrows show control.* [Draw.io source](docs/figures/audio-overview.drawio)
 
+**Source and releases**　[v0.3.0](https://github.com/ArthurPan2026/EmbeddedAudioIP/releases/tag/v0.3.0) uses `ArthurPanFPGA:audio:embedded_audio_ip:1.0`. Versions through 0.2.0 use the previous vendor. Recreate instances and review wiring when migrating. Use Vivado directly or the optional [FPGAFlow](https://github.com/ArthurPan2026/FPGAFlow) catalog.
+
+```sh
+fpga-flow ip add EmbeddedAudioIP@0.3.0
+fpga-flow ip validate
+fpga-flow ip generate
+```
+
 ## Interface and limits
 
 | Item | Supported configurations |
 |---|---|
-| Vivado IP | `panfpga.org:audio:embedded_audio_ip:1.0`, coreRevision 1, ABI 0x00010000 |
+| Vivado IP | `ArthurPanFPGA:audio:embedded_audio_ip:1.0`, coreRevision 1, ABI 0x00010000 |
 | Ports | Three 48-bit AXI4-Stream ports, 32-bit AXI4-Lite, 4 KiB, level IRQ, separate TX/RX LRCLK and shared BCLK |
 | Format | Signed stereo, left in low bits. I²S one-bit delay, transmit on falling edges and sample on rising edges. Word/slot widths of 16/16, 16/32 and 24/32 |
 | Rates | Select 8, 12, 16, 24, 32, 48 or 96 kHz at synthesis. RTL tests cover all 21 combinations. Board constraints target 48 kHz and 32-bit slots |
@@ -35,7 +43,7 @@ Use `ip/adapters/ea_held_pcm.sv` for a source that holds signed 16-bit samples b
 
 ## Reference results
 
-Vivado 2025.2.1, xc7z020clg400-1. Figures include the PS interface, AXI interconnect and two-tone generator. See [validation](docs/validation.md) for the separate GBA integration.
+Vivado 2025.2.1, xc7z020clg400-1. Figures include the PS interface, AXI interconnect and two-tone generator. See [validation](docs/validation.md) for test coverage.
 
 | Check | Stand-alone reference |
 |---|---|
@@ -49,7 +57,7 @@ Vivado 2025.2.1, xc7z020clg400-1. Figures include the PS interface, AXI intercon
 
 ## Quick start
 
-Run from the repository root with Python 3, Icarus Verilog, GCC and Yosys. Hardware builds require Vivado 2025.2.1 and Digilent Zybo Z7-20 board files 1.2. **Lower the volume before running the board test.** It resets the board over JTAG and plays two tones briefly on J5.
+Run from the repository root with Python 3, Vivado XSim, GCC and Yosys. Hardware builds require Vivado 2025.2.1 and Digilent Zybo Z7-20 board files 1.2. **Lower the volume before running the board test.** It resets the board over JTAG and plays two tones briefly on J5.
 
 ```sh
 python3 tools/check.py

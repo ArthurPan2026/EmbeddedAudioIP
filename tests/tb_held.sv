@@ -33,6 +33,7 @@ module tb_held;
    if(peak<3050000 || peak>3200000 || stopband>12000) $fatal(1,"filter response");
    rst=0; repeat(5) @(negedge clk);
    if(out!==0) $fatal(1,"reset");
+   $display("HELD_PASS");
    $finish;
  end
 endmodule

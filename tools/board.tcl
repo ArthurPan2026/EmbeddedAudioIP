@@ -13,7 +13,7 @@ apply_bd_automation -rule xilinx.com:bd_rule:processing_system7 -config {make_ex
 set_property -dict {CONFIG.PCW_USE_M_AXI_GP0 1 CONFIG.PCW_FPGA0_PERIPHERAL_FREQMHZ 100 CONFIG.PCW_I2C0_PERIPHERAL_ENABLE 1 CONFIG.PCW_I2C0_I2C0_IO EMIO} $ps
 make_bd_intf_pins_external [get_bd_intf_pins ps/IIC_0]
 set_property name audio_iic [get_bd_intf_ports IIC_0*]
-create_bd_cell -type ip -vlnv panfpga.org:audio:embedded_audio_ip:1.0 audio
+create_bd_cell -type ip -vlnv ArthurPanFPGA:audio:embedded_audio_ip:1.0 audio
 create_bd_cell -type module -reference ea_tone tone
 create_bd_cell -type ip -vlnv xilinx.com:ip:axi_interconnect:2.1 ctrl
 set_property CONFIG.NUM_MI 1 [get_bd_cells ctrl]

@@ -8,7 +8,7 @@ os.chdir(Path(__file__).resolve().parents[1])
 out=Path(sys.argv[1]).resolve()
 out.mkdir(parents=True,exist_ok=True)
 version=Path("VERSION").read_text().strip()
-vlnv="panfpga.org:audio:embedded_audio_ip:1.0"
+vlnv="ArthurPanFPGA:audio:embedded_audio_ip:1.0"
 def files(folder):
     return sorted(p for p in Path(folder).rglob("*") if p.is_file() and "__pycache__" not in p.parts)
 def sha(data):
@@ -34,7 +34,7 @@ def archive(name,prefix,items):
             put(dest,src.read_bytes())
     sums.append(sha((out/name).read_bytes())+"  "+name)
 with tempfile.TemporaryDirectory(dir=out) as td:
-    comp=Path(td)/"ip_repo/panfpga/embedded_audio_ip"
+    comp=Path(td)/"ip_repo/ArthurPanFPGA/embedded_audio_ip"
     subprocess.run(["vivado","-mode","batch","-notrace","-source","tools/package.tcl","-tclargs",str(comp)],check=True)
     xml=ET.parse(comp/"component.xml")
     assert ":".join(xml.findtext("{*}"+k) for k in ("vendor","library","name","version"))==vlnv

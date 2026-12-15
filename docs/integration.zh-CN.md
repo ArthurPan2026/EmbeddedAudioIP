@@ -8,7 +8,7 @@
 
 ## 数据通路
 
-在 Vivado 里把 `ip_repo` 目录加入 IP Catalog，实例化 `panfpga.org:audio:embedded_audio_ip:1.0`。接入 `aclk`、低有效 `aresetn`、`audio_ref_clk`。AXI 和三个 PCM 接口共享 aclk。板级示例用 100 MHz aclk。外部复位应覆盖参考时钟不稳定期。将 s_axi 映射到不重叠的 4 KiB 地址区。
+在 Vivado 里把 `ip_repo` 目录加入 IP Catalog，实例化 `ArthurPanFPGA:audio:embedded_audio_ip:1.0`。接入 `aclk`、低有效 `aresetn`、`audio_ref_clk`。AXI 和三个 PCM 接口共享 aclk。板级示例用 100 MHz aclk。外部复位应覆盖参考时钟不稳定期。将 s_axi 映射到不重叠的 4 KiB 地址区。
 
 | 接口 | 时序与语义 |
 |---|---|

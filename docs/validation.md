@@ -2,19 +2,17 @@
 
 **English** · [简体中文](validation.zh-CN.md)
 
-## 0.2.0 held PCM and GBA integration
+## 0.2.0 held PCM
 
-On 2026-12-14, GBA-Zynq7020 on Zybo Z7-20 integrated the 100 MHz source at 192 kHz and decimated to 48 kHz stereo with 24-bit words in 32-bit I²S slots.
+On 2026-12-14, the test system integrated the 100 MHz source at 192 kHz and decimated to 48 kHz stereo with 24-bit words in 32-bit I²S slots.
 
 | Check | Result |
 |---|---|
 | Regression | 21 formats, AXI4-Lite, codec host tests, bounded FIFO proof and front-end simulation passed |
 | Integer model | Both channels bit exact over 6.25 million input clocks and 3000 frames, including full-scale reversals |
 | Pin-level simulation | 24000 frames each at 16 and 24 bits matched monitor data at the corresponding precision |
-| GBA timing | WNS +0.515 ns, WHS +0.225 ns, zero TNS and THS. The existing HDMI 1080p60 serializer exception applies |
-| Listening at J5 | At 45% volume the listener heard no recurrence of the left-channel pops during the MechPlatoon introduction and combat |
 
-These results cover one integration. Analog loopback, THD+N and dynamic range remain unmeasured.
+Analog loopback, THD+N and dynamic range remain unmeasured.
 
 ## 0.1.0 stand-alone reference
 

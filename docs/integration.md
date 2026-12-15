@@ -2,7 +2,7 @@
 
 **English** · [简体中文](integration.zh-CN.md)
 
-Add `ip_repo` to the Vivado IP catalog and instantiate `panfpga.org:audio:embedded_audio_ip:1.0`. Connect `aclk` (100 MHz in the example), active-low `aresetn` and `audio_ref_clk`. Hold reset until the reference is stable. Map `s_axi` to a free 4 KiB region. AXI and all streams share aclk.
+Add `ip_repo` to the Vivado IP catalog and instantiate `ArthurPanFPGA:audio:embedded_audio_ip:1.0`. Connect `aclk` (100 MHz in the example), active-low `aresetn` and `audio_ref_clk`. Hold reset until the reference is stable. Map `s_axi` to a free 4 KiB region. AXI and all streams share aclk.
 
 ![I²S and PCM paths](figures/audio-overview.svg)
 

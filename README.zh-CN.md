@@ -8,11 +8,19 @@
 
 *图 1. 实线表示样本，虚线表示控制。监听端回传实际消费的原始样本，取样点位于 DAC 增益与静音之前。* [Draw.io 图源](docs/figures/audio-overview.zh-CN.drawio)
 
+**源码与正式包**　[v0.3.0](https://github.com/ArthurPan2026/EmbeddedAudioIP/releases/tag/v0.3.0) 使用 `ArthurPanFPGA:audio:embedded_audio_ip:1.0`。v0.2.0 及更早版本使用旧厂商标识，迁移时请重新实例化并检查连线。可直接使用 Vivado，也可选用 [FPGAFlow](https://github.com/ArthurPan2026/FPGAFlow) 的官方目录。
+
+```sh
+fpga-flow ip add EmbeddedAudioIP@0.3.0
+fpga-flow ip validate
+fpga-flow ip generate
+```
+
 ## 选型数据
 
 | 项目 | 已实现范围 |
 |---|---|
-| IP 标识 | `panfpga.org:audio:embedded_audio_ip:1.0`，coreRevision 1，寄存器 ABI 0x00010000 |
+| IP 标识 | `ArthurPanFPGA:audio:embedded_audio_ip:1.0`，coreRevision 1，寄存器 ABI 0x00010000 |
 | 接口 | 3 路 48 位 AXI4-Stream，32 位 AXI4-Lite，4 KiB 地址空间，电平 IRQ，独立 TX/RX LRCLK，共用 BCLK |
 | 音频 | 双声道二补码，左低右高。I²S 延迟一位，下降沿发送、上升沿接收。支持 16/16、16/32、24/32 位有效字长与槽宽组合 |
 | 采样率 | 综合时选择 8、12、16、24、32、48、96 kHz，21 种组合已经 RTL 仿真。随附板级 XDC 针对 48 kHz、32 位槽 |
@@ -47,7 +55,7 @@ Vivado 2025.2.1，xc7z020clg400-1，完整参考设计，包括 PS 接口、AXI 
 
 ## 快速开始
 
-在仓库根目录运行。主机回归依赖 Python 3、Icarus Verilog、GCC 和 Yosys。硬件构建需要 Vivado 2025.2.1 和 Digilent Zybo Z7-20 1.2 板卡文件。
+在仓库根目录运行。主机回归依赖 Python 3、Vivado XSim、GCC 和 Yosys。硬件构建需要 Vivado 2025.2.1 和 Digilent Zybo Z7-20 1.2 板卡文件。
 
 ```sh
 python3 tools/check.py

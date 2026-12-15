@@ -21,7 +21,7 @@ In address order the counters cover physical frames, consumed TX, queued RX, TX 
 
 ## Bring-up
 
-1. Construct `AudioIP` as in [main.c](../examples/zybo/main.c). The reference uses 0x43C00000 and GBA uses 0x43020000. `ea_configure` checks ID, ABI, rate and width and bounds the wait after reset. Check slot width separately if required.
+1. Construct `AudioIP` as in [main.c](../examples/zybo/main.c). The reference uses 0x43C00000. Use the base assigned by Vivado in your own design. `ea_configure` checks ID, ABI, rate and width and bounds the wait after reset. Check slot width separately if required.
 2. Keep hardware mute asserted. Start the required streams with TX data available. Test PL serial loopback independently and disable it afterward.
 3. Initialize XIicPs and `ea_bus`. Call `ssm_init` with 0, EA_LINE or EA_MIC. It resets, powers and mutes the device, sets gain, routing, word length and rate, waits about 100 ms for VMID, activates the interface and powers the output. Keep DAC muted until stable. Successful I²C writes provide no register readback.
 4. Set gain to zero, unmute the codec digitally, assert EA_ALLOW_OUTPUT and EA_RAMP and raise gain. Lower gain before hardware and codec mute at shutdown. Clear EA_ALLOW_OUTPUT first on error.

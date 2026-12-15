@@ -23,7 +23,7 @@
 
 ## 使用顺序
 
-1. 参考 [main.c](../examples/zybo/main.c)，构造 `AudioIP`。在参考设计中为 0x43C00000，GBA 为 0x43020000。通过 `ea_configure` 核对 ID、ABI、采样率与有效字长，复位后有界等待就绪。需要特定槽宽的应用还应检查 FORMAT 高字节。
+1. 参考 [main.c](../examples/zybo/main.c)，构造 `AudioIP`。在参考设计中为 0x43C00000，接入时以 Vivado 分配的地址为准。通过 `ea_configure` 核对 ID、ABI、采样率与有效字长，复位后有界等待就绪。需要特定槽宽的应用还应检查 FORMAT 高字节。
 2. 在硬件静音下启动所需方向并保证 TX 源可供数。数字回环将串行发送数据反馈给接收器，可独立检查 PL。测试后关闭回环。
 3. 初始化 XIicPs 和 `ea_bus`。调用 `ssm_init`，输入选择 0、EA_LINE 或 EA_MIC。驱动依次复位、设置电源与静音、配置增益和路由、写字长与采样率、请求等待 VMID 建立约 100 ms、激活接口，最后释放输出级电源。保持 DAC 静音直至供数稳定。I²C 写成功只表示传输成功，当前驱动没有逐寄存器读回验证。
 4. 将增益设为 0，解除 Codec 的数字静音，再写 EA_ALLOW_OUTPUT 和 EA_RAMP，逐步提高增益。停机先降低增益，再拉低硬件静音并设置 Codec 静音。应用处理任何错误时先撤销 EA_ALLOW_OUTPUT。

@@ -3,7 +3,7 @@ schema_version = 2
 id = "embedded-audio-ip"
 name = "EmbeddedAudioIP"
 profile = "custom"
-version = "0.2.0"
+version = "0.3.0"
 
 [build]
 output_dir = "build/fpga-flow"
@@ -52,14 +52,14 @@ inputs = ["ip/**","software/**","tests/**","tools/check.py","contracts/**"]
 outputs = ["build/fpga-flow/tests/audio.txt"]
 success_markers = ["EA_CHECK_OK"]
 timeout_seconds = 1200
-toolchains = ["python"]
+toolchains = ["python","vivado"]
 [workflow.stages.release]
 needs = ["sim"]
 kind = "build"
 description = "Check audio profiles and package the IP and PS driver pair"
 command = ["python3", "tools/release.py", "{out_dir}/artifacts/releases"]
 inputs = ["ip/**","software/**","contracts/**","LICENSES/**","examples/**","tools/**","tests/**","VERSION","fpga-project.toml"]
-outputs = ["build/fpga-flow/artifacts/releases/EmbeddedAudioIP-0.2.0-vivado-2025.2.1.zip","build/fpga-flow/artifacts/releases/EmbeddedAudioIP-PS-Zynq7000-0.2.0.zip","build/fpga-flow/artifacts/releases/SHA256SUMS"]
+outputs = ["build/fpga-flow/artifacts/releases/EmbeddedAudioIP-0.3.0-vivado-2025.2.1.zip","build/fpga-flow/artifacts/releases/EmbeddedAudioIP-PS-Zynq7000-0.3.0.zip","build/fpga-flow/artifacts/releases/SHA256SUMS"]
 success_markers = ["EA_RELEASE_OK"]
 timeout_seconds = 1200
 toolchains = ["python","vivado"]

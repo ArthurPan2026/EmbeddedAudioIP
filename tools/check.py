@@ -1,5 +1,7 @@
 """Local checks. Configure tools in PATH, run from the project root."""
 import argparse
+import re
+import tempfile
 import json
 from pathlib import Path
 import subprocess
@@ -15,24 +17,49 @@ regs=json.loads(Path("contracts/register-map.json").read_text())["offsets"]
 for name,value in regs.items():
     assert f"#define EA_{name} 0x{value:03x}u" in Path("software/ea_regs.h").read_text().splitlines()
     assert f"`define EA_{name} 12'h{value:03x}" in Path("ip/hdl/ea_regs.vh").read_text().splitlines()
-def sim(top, *params):
-    file=out/top
-    run("iverilog","-g2012","-DEA_SIM","-Iip/hdl","-s",top,"-o",file,*params,
-        *Path("ip/adapters").glob("*.sv"),*Path("ip/hdl").glob("*.v"),*Path("ip/hdl").glob("*.sv"),"tests/"+top+".sv")
-    run("vvp",file)
+def simulate(quick):
+    sources = [path.resolve() for folder in ("ip/adapters", "ip/hdl", "tests")
+               for pattern in ("*.v", "*.sv") for path in sorted(Path(folder).glob(pattern))]
+    rates = json.loads(Path("contracts/pcm-contract.json").read_text())["sample_rates_hz"]
+    jobs = [("tb_audio", rate, bits, slot) for rate in rates
+            for bits, slot in [(16, 16), (16, 32), (24, 32)]]
+    if quick:
+        jobs = [("tb_audio", 48000, 24, 32)]
+    else:
+        jobs += [("tb_axil",), ("tb_held",)]
+    with tempfile.TemporaryDirectory(dir=out) as work:
+        def invoke(log, *args):
+            result = subprocess.run(args, cwd=work, stdout=subprocess.PIPE,
+                                    stderr=subprocess.STDOUT, text=True, errors="replace")
+            (out / log).write_text(result.stdout, encoding="utf-8")
+            if result.returncode or re.search(r"^(?:Fatal|ERROR):", result.stdout, re.M):
+                raise RuntimeError(result.stdout[-2000:])
+            return result.stdout
+
+        invoke("xvlog.log", "xvlog", "--sv", "-d", "EA_SIM", "-i", Path("ip/hdl").resolve(), *sources)
+        for top, *params in jobs:
+            name = "_".join(map(str, [top, *params]))
+            overrides = []
+            for key, value in zip(("RATE", "BITS", "SLOT"), params):
+                overrides.extend(["-generic_top", f"{key}={value}"])
+            log = invoke(name + ".xsim.log", "xelab", "-a", "-R", "-timescale", "1ns/1ps", "work." + top, "-s", name, *overrides)
+            if params:
+                rate, bits, slot = params
+                marker = rf"PASS rate=\s*{rate} bits=\s*{bits} slot=\s*{slot} decoded="
+            else:
+                marker = "AXI_PASS" if top == "tb_axil" else "HELD_PASS"
+            if not re.search(marker, log):
+                raise RuntimeError(f"{name} did not pass: {log[-900:]}")
+            print("XSIM_PASS", name, flush=True)
+
 
 if __name__=="__main__":
     parser=argparse.ArgumentParser()
     parser.add_argument("--quick",action="store_true")
     parser.add_argument("--result",type=Path)
     args=parser.parse_args()
-    if args.quick:sim("tb_audio")
-    else:
-        for rate in json.loads(Path("contracts/pcm-contract.json").read_text())["sample_rates_hz"]:
-            for bits,slot in [(16,16),(16,32),(24,32)]:
-                sim("tb_audio",f"-Ptb_audio.RATE={rate}",f"-Ptb_audio.BITS={bits}",f"-Ptb_audio.SLOT={slot}")
-        sim("tb_axil")
-        sim("tb_held")
+    simulate(args.quick)
+    if not args.quick:
         run("gcc","-std=c11","-Wall","-Wextra","-Werror","-Isoftware","software/ssm2603.c","tests/codec.c","-o",out/"codec")
         run(out/"codec")
         run("yosys","-q","-p","read_verilog -formal -sv ip/hdl/ea_queue.sv; chparam -set DEPTH 4 ea_queue; prep -top ea_queue; memory_map; async2sync; chformal -lower; opt; sat -verify -prove-asserts -set-assumes -seq 12")
