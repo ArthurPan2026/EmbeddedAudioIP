@@ -1,30 +1,30 @@
-# 寄存器和驱动
+# Registers and drivers
 
-## 寄存器速查
+**English** · [简体中文](programming.zh-CN.md)
 
-参考 [寄存器契约](../contracts/register-map.json)、[C 头文件](../software/ea_regs.h)和 [RTL 宏](../ip/hdl/ea_regs.vh)。偏移以字节计，AXI4-Lite 数据宽度为 32 位。未定义地址和写只读寄存器返回 SLVERR。
+See the [contract](../contracts/register-map.json), [C header](../software/ea_regs.h) and [RTL definitions](../ip/hdl/ea_regs.vh). AXI4-Lite uses 32-bit data and byte offsets. Undefined addresses and writes to read-only registers return SLVERR.
 
-| 偏移 | 访问 | 含义 |
+| Offset | Access | Meaning |
 |---|---|---|
-| 0x00 / 04 / 08 / 0C | R | ID 0x45414950、ABI、构建号、功能位。CAPS 低三位依次是 TX、RX、监听 |
-| 0x10 | RW | CONTROL 位 0 TX、1 RX、2 DAC 静音、3 允许解除外部静音、4 增益渐变、5 数字回环、7 数据通路复位 |
-| 0x14 | R | bit 0 为控制域已释放复位，bit 1 为 codec_muten。外部时钟模式下 bit 0 不能作为频率证明 |
-| 0x18 / 1C | R | FORMAT 高字节槽宽、低字节有效位。RATE 单位 Hz，均由综合配置决定 |
-| 0x30 | RW | DAC Q1.15 增益，0 为静音，32768 为单位增益，超出时钳位。渐变每帧最大步长 64，48 kHz 满幅变化约 10.67 ms |
-| 0x40 / 44 | R | 发送、接收 FIFO 当前占用，以双声道帧为单位 |
-| 0x50 / 54 | RW | IRQ_STATUS 写 1 清除，IRQ_ENABLE 置 1 放行。故障位 0 TX 欠流、1 RX 满、2 监听满、3 跨域传输异常 |
-| 0x60 / 68 | RW / R | 整字写 SNAP 锁存计数和峰值，同时保存请求序号。EPOCH 在数据通路重新就绪时加 1 |
-| 0x70 至 0xBF | R | 十个 64 位值，低字在前，间隔 8 字节 |
-| 0xC0 / C4 | R | RX 输出握手采样的左右声道绝对峰值，24 位。复位后的累计峰值，不能相减计算窗口峰值 |
+| 0x00 / 04 / 08 / 0C | R | ID 0x45414950, ABI, build and capabilities. CAPS bits 0 to 2 indicate TX, RX and monitor |
+| 0x10 | RW | CONTROL bits 0 TX, 1 RX, 2 DAC mute, 3 allow external output, 4 ramp, 5 digital loopback, 7 datapath reset |
+| 0x14 | R | Bit 0 control domain out of reset, bit 1 codec_muten. Verify external reference frequency independently |
+| 0x18 / 1C | R | FORMAT high byte slot width, low byte valid bits. RATE in Hz. Both fixed at synthesis |
+| 0x30 | RW | DAC Q1.15, 0 silent, clamped at unity 32768. Ramp step at most 64 per frame, full scale in about 10.67 ms at 48 kHz |
+| 0x40 / 44 | R | TX and RX FIFO occupancy in stereo frames |
+| 0x50 / 54 | RW | IRQ_STATUS write one to clear, IRQ_ENABLE one to pass. Bits 0 TX starvation, 1 RX full, 2 monitor full, 3 crossing fault |
+| 0x60 / 68 | RW / R | Full-word SNAP write latches counters, peaks and sequence. EPOCH increments on return to ready |
+| 0x70 to 0xBF | R | Ten 64-bit values, low word first, stride 8 bytes |
+| 0xC0 / C4 | R | Absolute left and right peaks at RX output handshakes. Each 24-bit peak covers the period since reset |
 
-十个量依次为物理帧、实际取走的 TX 帧、进入 RX FIFO 的帧、TX 欠流、RX 溢出、监听丢弃、传输故障事件、AXIS TX 接受、AXIS RX 交付、最长连续欠流帧数。最长值和峰值在 AXI 复位时清零。清除 IRQ 不清除累计统计。跨域传输异常若持续置位，需停流并重新初始化数据通路。
+In address order the counters cover physical frames, consumed TX, queued RX, TX underflow, RX overflow, dropped monitor frames, crossing faults, accepted AXIS TX, delivered AXIS RX and longest underflow run. AXI reset clears maxima. Never subtract peaks. Clearing IRQ preserves statistics. Stop and reinitialize on persistent crossing faults.
 
-## 使用顺序
+## Bring-up
 
-1. 参考 [main.c](../examples/zybo/main.c)，构造 `AudioIP`。在参考设计中为 0x43C00000，GBA 为 0x43020000。通过 `ea_configure` 核对 ID、ABI、采样率与有效字长，复位后有界等待就绪。需要特定槽宽的应用还应检查 FORMAT 高字节。
-2. 在硬件静音下启动所需方向并保证 TX 源可供数。数字回环将串行发送数据反馈给接收器，可独立检查 PL。测试后关闭回环。
-3. 初始化 XIicPs 和 `ea_bus`。调用 `ssm_init`，输入选择 0、EA_LINE 或 EA_MIC。驱动依次复位、设置电源与静音、配置增益和路由、写字长与采样率、请求等待 VMID 建立约 100 ms、激活接口，最后释放输出级电源。保持 DAC 静音直至供数稳定。I²C 写成功只表示传输成功，当前驱动没有逐寄存器读回验证。
-4. 将增益设为 0，解除 Codec 的数字静音，再写 EA_ALLOW_OUTPUT 和 EA_RAMP，逐步提高增益。停机先降低增益，再拉低硬件静音并设置 Codec 静音。应用处理任何错误时先撤销 EA_ALLOW_OUTPUT。
-5. 独占调用 `ea_snapshot`，检查返回值和两端 epoch，使用 uint64_t 差值。各任务应在调用层串行化，写 SNAP 的操作会更新整个快照。读实时状态与读快照属于两个不同的取样时刻。
+1. Construct `AudioIP` as in [main.c](../examples/zybo/main.c). The reference uses 0x43C00000 and GBA uses 0x43020000. `ea_configure` checks ID, ABI, rate and width and bounds the wait after reset. Check slot width separately if required.
+2. Keep hardware mute asserted. Start the required streams with TX data available. Test PL serial loopback independently and disable it afterward.
+3. Initialize XIicPs and `ea_bus`. Call `ssm_init` with 0, EA_LINE or EA_MIC. It resets, powers and mutes the device, sets gain, routing, word length and rate, waits about 100 ms for VMID, activates the interface and powers the output. Keep DAC muted until stable. Successful I²C writes provide no register readback.
+4. Set gain to zero, unmute the codec digitally, assert EA_ALLOW_OUTPUT and EA_RAMP and raise gain. Lower gain before hardware and codec mute at shutdown. Clear EA_ALLOW_OUTPUT first on error.
+5. Serialize `ea_snapshot` calls across tasks. Check status and matching epochs before subtracting uint64_t counters. SNAP replaces the entire snapshot. Live reads represent a different instant.
 
-[通用驱动](../software/ea.h)不依赖特定 Codec。[SSM2603 驱动](../software/ssm2603.c)仅依赖 I²C 写和延时回调。[Zynq 适配器](../software/ea_zynq.h)提供 XIicPs 轮询实现。板级封装限制等待总线空闲的循环次数，底层传输超时仍由 BSP 实现决定。
+The [generic driver](../software/ea.h) is codec independent. The [SSM2603 driver](../software/ssm2603.c) needs write and delay callbacks. The [Zynq adapter](../software/ea_zynq.h) bounds idle polling. The BSP controls transfer timeouts.
