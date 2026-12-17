@@ -5,10 +5,41 @@ name = "EmbeddedAudioIP"
 profile = "custom"
 version = "0.3.0"
 
+[ip]
+template = "custom"
+top = "embedded_audio_ip"
+
+[ip.features]
+multiple_clocks = true
+axi4_stream = true
+axi4_lite = true
+runtime_configuration = true
+ps_driver = true
+
+[ip.contracts]
+# Keep verification policy outside the released IP and PS archives.
+design = "flow/design.toml"
+
+[documentation]
+profile = "professional"
+languages = ["en", "zh-CN"]
+primary_language = "en"
+pdf = true
+embed = false
+
 [build]
 output_dir = "build/fpga-flow"
 [delivery]
 format = "local_bundle"
+preset = "ip-standard"
+documents = ["contracts/ip-manifest.toml", "contracts/pcm-contract.json", "contracts/register-map.json"]
+
+[delivery.artifacts]
+vivado_ip = "build/fpga-flow/artifacts/releases/EmbeddedAudioIP-0.3.0-vivado-2025.2.1.zip"
+ps_driver = "build/fpga-flow/artifacts/releases/EmbeddedAudioIP-PS-Zynq7000-0.3.0.zip"
+manual_en = "build/fpga-flow/manuals/product-guide.pdf"
+manual_zh = "build/fpga-flow/manuals/product-guide.zh-CN.pdf"
+
 [intake]
 project_type = "migrated_project_manifest"
 package_source_roots = ["ip","software","contracts","LICENSES"]
@@ -19,7 +50,8 @@ default_mode = "fast"
 fast_suites = []
 [iteration.rules]
 [release]
-required_suites = []
+required_suites = ["host", "sim"]
+required_stages = ["product_guides", "release"]
 optional_suites = []
 [tests]
 source_roots = ["tests"]
@@ -27,6 +59,14 @@ source_roots = ["tests"]
 name = "tb_audio"
 sources = ["tests/tb_audio.sv"]
 top = "tb_audio"
+[[tests.bench]]
+name = "tb_axil"
+sources = ["tests/tb_axil.sv"]
+top = "tb_axil"
+[[tests.bench]]
+name = "tb_held"
+sources = ["tests/tb_held.sv"]
+top = "tb_held"
 
 [workflow]
 schema_version = 1
@@ -38,12 +78,42 @@ output_dir = "build/fpga-flow"
 [workflow.toolchains.python]
 command = ["python3"]
 version_args = ["--version"]
+[workflow.toolchains.flow_python]
+command = ["python3.15"]
+version_args = ["--version"]
+[workflow.toolchains.gcc]
+command = ["gcc"]
+version_args = ["--version"]
+[workflow.toolchains.yosys]
+command = ["yosys"]
+version_args = ["-V"]
 [workflow.toolchains.vivado]
 command = ["vivado"]
 version_args = ["-version"]
 expected_version = "vivado v2025.2.1"
 [workflow.suites]
 default = ["sim"]
+host = ["host"]
+sim = ["sim"]
+[workflow.stages.host]
+kind = "test"
+description = "Verify the release identity, register offsets, PCM rates and bilingual documentation"
+command = ["python3.15", "scripts/flow_checks.py", "host"]
+inputs = ["fpga-project.toml", "flow/**", "VERSION", "ip/**", "software/**", "contracts/**", "scripts/*.py", "README*.md", "CHANGELOG*.md", "docs/**"]
+outputs = ["build/fpga-flow/host.json"]
+success_markers = ["EA_HOST_PASS"]
+timeout_seconds = 60
+toolchains = ["flow_python"]
+[workflow.stages.product_guides]
+kind = "build"
+needs = ["host"]
+description = "Render standalone English and Simplified Chinese product guides"
+command = ["python3.15", "scripts/flow_checks.py", "manuals"]
+inputs = ["fpga-project.toml", "scripts/flow_checks.py", "README*.md", "docs/**"]
+outputs = ["build/fpga-flow/manuals/product-guide.pdf", "build/fpga-flow/manuals/product-guide.zh-CN.pdf"]
+success_markers = ["EA_MANUALS_PASS"]
+timeout_seconds = 120
+toolchains = ["flow_python"]
 [workflow.stages.sim]
 kind = "test"
 description = "Serial, AXI, FIFO and codec checks"
@@ -52,7 +122,7 @@ inputs = ["ip/**","software/**","tests/**","tools/check.py","contracts/**"]
 outputs = ["build/fpga-flow/tests/audio.txt"]
 success_markers = ["EA_CHECK_OK"]
 timeout_seconds = 1200
-toolchains = ["python","vivado"]
+toolchains = ["python","vivado","gcc","yosys"]
 [workflow.stages.release]
 needs = ["sim"]
 kind = "build"

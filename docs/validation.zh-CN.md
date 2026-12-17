@@ -2,6 +2,31 @@
 
 [English](validation.md) · **简体中文**
 
+## 0.3.0 验收与复现
+
+使用 FPGAFlow 1.5 时，先按[产品手册](product-guide.zh-CN.md)检查验收范围。下表给出当前版本的验证方法。实际结果由本次工程的运行档案确定。
+
+| 阶段 | 验收对象 | 不覆盖的范围 |
+|---|---|---|
+| host | 核心标识、寄存器偏移、采样率、参考分频和双语文档 | RTL 行为、布局布线 |
+| sim | XSim 的 21 种串行配置、AXI4-Lite、保持型音源前端，另含 GCC 驱动测试与 Yosys 队列有界检查 | 板级时序、模拟性能、无界证明 |
+| product_guides | 独立的中英文 PDF | 最终工程审签 |
+| release | Vivado 封装标识、源文件一致性、硬件和软件包 | 实板与整机验收 |
+
+### 单独复现参考板测试
+
+使用 Vivado 和 Vitis 2025.2.1、Digilent Zybo Z7-20 板卡文件 1.2。归档已有构建结果后在仓库根目录运行。最后一步经 JTAG 重置整板并在 J5 短时输出双音，先降低外接设备音量。将 USB_SERIAL 替换为不含 JTAG 通道后缀的设备序列号。
+
+```sh
+python3 tools/check.py
+vivado -mode batch -source tools/build.tcl
+vitis -s tools/ea_platform.py
+vitis -s tools/ea_app.py
+python3 tools/board.py USB_SERIAL
+```
+
+确认脚本成功退出并打印 `EA_JTAG_PASS`。归档新生成的镜像、硬件导出、应用摘要及板测日志。将本次测量与下列历史记录分开保存。
+
 ## 0.2.0 输入前端与整机验证
 
 2026-12-14，验证保持型音源前端。100 MHz 保持型音源经 192 kHz 加权积分和 FIR 降采样，输出 48 kHz、24 位双声道 PCM，I²S 使用 32 位槽。

@@ -1,0 +1,192 @@
+# Reference configuration only. The mailbox protocol must work without a
+# phase relationship even when both clocks share the same board oscillator.
+schema_version = 1
+
+[[clocks]]
+name = "aclk"
+constraint = "external"
+frequency_hz = 100000000
+
+[[clocks]]
+name = "mclk"
+constraint = "generated"
+frequency_hz = 12288000
+
+[[clocks]]
+name = "bitclk"
+constraint = "ip/constraints/ea_cdc.xdc"
+frequency_hz = 3072000
+
+[[resets]]
+name = "aresetn"
+clock = "aclk"
+active = "low"
+release = "sync"
+
+[[resets]]
+name = "up"
+clock = "aclk"
+active = "low"
+release = "sync"
+
+[[resets]]
+name = "mup"
+clock = "mclk"
+active = "low"
+release = "sync"
+
+[[resets]]
+name = "bup"
+clock = "bitclk"
+active = "low"
+release = "sync"
+
+[[clock_relations]]
+from = "aclk"
+to = "mclk"
+relationship = "asynchronous"
+
+[[clock_relations]]
+from = "aclk"
+to = "bitclk"
+relationship = "asynchronous"
+
+[[clock_relations]]
+from = "mclk"
+to = "bitclk"
+relationship = "synchronous"
+
+# Each mailbox holds one coherent word through acknowledgement. This is
+# distinct from the synchronous elastic queues on aclk.
+[[crossings]]
+id = "forward"
+source_clock = "aclk"
+destination_clock = "bitclk"
+kind = "coherent_bus"
+implementation = "handshake"
+loss_allowed = false
+
+[[crossings]]
+id = "feedback"
+source_clock = "bitclk"
+destination_clock = "aclk"
+kind = "coherent_bus"
+implementation = "handshake"
+loss_allowed = true
+
+[[crossings]]
+id = "capture"
+source_clock = "bitclk"
+destination_clock = "aclk"
+kind = "coherent_bus"
+implementation = "handshake"
+loss_allowed = true
+
+# Independent levels. Mute and stop before changing multiple mode bits.
+[[crossings]]
+id = "cfg"
+source_clock = "aclk"
+destination_clock = "bitclk"
+kind = "level"
+implementation = "sync"
+loss_allowed = true
+
+[[crossings]]
+id = "transport_fault"
+source_clock = "bitclk"
+destination_clock = "aclk"
+kind = "level"
+implementation = "sync"
+loss_allowed = false
+
+# Nominal continuous operation. An enabled, stalled RX or monitor sink can
+# exhaust 32 free frames in 32/48000 seconds. New samples are then dropped.
+[[buffers]]
+name = "play"
+width_bits = 48
+depth = 32
+input_rate_hz = 48000
+output_rate_hz = 48000
+relative_drift_ppm = 0
+backpressure = true
+rate_matching = "backpressure"
+
+[[buffers]]
+name = "recorder"
+width_bits = 48
+depth = 32
+input_rate_hz = 48000
+output_rate_hz = 48000
+relative_drift_ppm = 0
+backpressure = false
+rate_matching = "none"
+
+[[buffers]]
+name = "monitor"
+width_bits = 48
+depth = 32
+input_rate_hz = 48000
+output_rate_hz = 48000
+relative_drift_ppm = 0
+backpressure = false
+rate_matching = "none"
+
+[[transactions]]
+name = "playback"
+accepted_on = "s_axis_pcm_tx_tvalid && s_axis_pcm_tx_tready"
+completed_on = "tx_commit on feedback of an actual serializer take"
+configuration_bound_on = "gain travels with the sample in forward, mute and enable apply at serial frame load"
+reset_behavior = "discard_incomplete"
+
+[[transactions]]
+name = "capture"
+accepted_on = "rx_strobe after a complete enabled frame"
+completed_on = "m_axis_pcm_rx_tvalid && m_axis_pcm_rx_tready"
+configuration_bound_on = "synchronized receive enable at frame boundaries"
+loss_allowed = true
+reset_behavior = "discard_incomplete"
+
+[[transactions]]
+name = "monitor"
+accepted_on = "ENABLE_MONITOR && tx_commit"
+completed_on = "m_axis_pcm_monitor_tvalid && m_axis_pcm_monitor_tready"
+configuration_bound_on = "original PCM on feedback, independent of gain and mute"
+loss_allowed = true
+reset_behavior = "discard_incomplete"
+
+[[transactions]]
+name = "control_write"
+accepted_on = "address and data accepted independently by AXI4-Lite"
+completed_on = "s_axi_bvalid && s_axi_bready"
+configuration_bound_on = "commit after both channels are captured, subject to WSTRB"
+reset_behavior = "aresetn discards pending writes"
+
+[[requirements]]
+id = "EA-IDENTITY"
+description = "Check IP and driver identity, PCM rates, register offsets and bilingual guide consistency."
+tests = ["host"]
+
+[[requirements]]
+id = "EA-SERIAL"
+description = "Check all 21 rate and word/slot combinations using the serial pin decoder."
+tests = ["sim"]
+
+[[requirements]]
+id = "EA-AXIL"
+description = "Check split address/data transfers, byte strobes, invalid accesses and interrupt handling."
+tests = ["sim"]
+
+[[requirements]]
+id = "EA-PCM"
+description = "Check backpressure, underflow, monitor loss, loopback and bounded queue invariants."
+tests = ["sim"]
+
+[[requirements]]
+id = "EA-HELD"
+description = "Check channel separation, tone response and reset of the held-sample front end."
+tests = ["sim"]
+
+[[requirements]]
+id = "EA-CODEC"
+description = "Check SSM2603 configuration sequences and injected I2C failures."
+tests = ["sim"]

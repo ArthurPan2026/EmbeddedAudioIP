@@ -2,6 +2,31 @@
 
 **English** · [简体中文](validation.zh-CN.md)
 
+## 0.3.0 acceptance and reproduction
+
+With FPGAFlow 1.5, review the acceptance scope in the [product guide](product-guide.md). The table lists checks for this version. Consult the run records of the current checkout for actual results.
+
+| Stage | Checks | Outside scope |
+|---|---|---|
+| host | Core identity, register offsets, rates, reference divider and bilingual guides | RTL behavior and physical implementation |
+| sim | XSim for 21 serial profiles, AXI4-Lite and held PCM, GCC driver tests and bounded Yosys queue checks | Board timing, analog performance and unbounded proofs |
+| product_guides | Standalone English and Simplified Chinese PDFs | Final engineering review |
+| release | Vivado identity, source consistency and paired hardware and software packages | Board and system acceptance |
+
+### Reproduce the board test separately
+
+Use Vivado and Vitis 2025.2.1 with Digilent Zybo Z7-20 board files 1.2. Archive existing builds before running from the repository root. The last command resets the board over JTAG and plays two tones briefly on J5. Lower external volume first. Replace USB_SERIAL with the device serial number without the JTAG channel suffix.
+
+```sh
+python3 tools/check.py
+vivado -mode batch -source tools/build.tcl
+vitis -s tools/ea_platform.py
+vitis -s tools/ea_app.py
+python3 tools/board.py USB_SERIAL
+```
+
+Check for successful exit and `EA_JTAG_PASS`. Archive the new image, hardware export, application digests and board log separately from the historical measurements below.
+
 ## 0.2.0 held PCM
 
 On 2026-12-14, the test system integrated the 100 MHz source at 192 kHz and decimated to 48 kHz stereo with 24-bit words in 32-bit I²S slots.
