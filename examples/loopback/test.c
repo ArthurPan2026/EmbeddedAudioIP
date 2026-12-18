@@ -200,7 +200,7 @@ static int faults(void){
 #define A(f,g,b,h) TRY(run(f,g,b,h,0,EA_ALLOW_OUTPUT|EA_SAFE))
 static int suite(void){
  fs=ea_read(ip,EA_RATE);
- if(ea_read(ip,EA_BUILD)!=0x10000)return 26;
+ if(ea_read(ip,EA_BUILD)!=0x10001)return 26;
  depth=ea_read(ip,EA_DEPTH);
  if(depth!=32 && depth!=1024)return 27;
  xil_printf("RATE %d INPUT %d\r\n",fs,INPUT);

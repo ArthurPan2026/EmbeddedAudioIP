@@ -2,6 +2,47 @@
 
 [English](validation.md) · **简体中文**
 
+## 1.0.1 验证（2026-12-18）
+
+56 项 XSim 覆盖原 52 项、101 × 101 档增益逐帧核对及三种受控输出配置。C 驱动测试通过。对增益边界、单调性、普通步长、输出许可和故障闭锁等局部性质做时序归纳。FIFO 和旧保护逻辑的 12 步有界检查不代表全系统活性证明。独立 48 kHz、24/32、深度 32 的布线结果为 WNS +0.675 ns，WHS +0.222 ns，2,334 LUT，4,357 FF，0 BRAM，4 DSP。
+
+使用下节相同的 J5 至 J7 接线，断开耳机和音箱。当前分支先执行下节的构建步骤至 board.tcl，再执行以下命令。每次独立上电都要等前一次读回结束并更换测试目录名。
+
+```sh
+bash examples/loopback/compile.sh managed
+python3 examples/loopback/run.py Cold101A 48000_32 USB_SERIAL
+```
+
+三次独立上电均先按实际播放顺序预热，再开启 ADC。每次采集 18 × 50,638 帧。窗口 1 用 −10 dBFS 的 250 Hz 持续音在 95% 和 100% 之间切换 14 次，取切换后 500 帧内 3 kHz 四阶双向高通绝对峰值的中位数。窗口 6 至 15 每 480 帧写入一次，共 1,060 次，在各窗口内计算最大相邻跳变。窗口 16 和 17 检查 HOLD 与 OPEN。窗口 3 和 4 故意改动模拟增益，只作对照。
+
+| 上电 | 左 / 右高频峰值中位数 (dBFS) | 静音最大跳变 (% FS) |
+| --- | --- | --- |
+| 1 | −74.11 / −73.95 | 0.032723 |
+| 2 | −74.38 / −74.28 | 0.032151 |
+| 3 | −73.83 / −73.88 | 0.034058 |
+
+三个测试均无采集序号缺口、错误标记或接近满量程的样本。板载回环无法测量上电开关瞬间、预热前的引脚或实际耳机负载。下节保留 1.0.0 的历史实测数据，命令路径按当前分支列出。
+
+### 对照、失效边界及复算
+
+![静音扫动与持续音调节](measurements/comparison.png)
+
+同一份 1.0.1 硬件上三轮先测 SAFE，三轮先测受控模式。每个稳态窗口取 48,000 帧，拟合正弦和直流。下表对六轮结果按分贝取算术平均。峰值中位数按上节方法计算。见[原始指标](measurements/quality.csv)和[上电与热加载数据](measurements/results.csv)。
+
+| 指标，左 / 右 | SAFE | 受控模式 |
+|---|---|---|
+| 调音高频峰值中位数，dBFS | −69.11 / −69.65 | −74.51 / −74.32 |
+| 静音去直流 RMS，dBFS | −86.02 / −85.83 | −86.04 / −85.89 |
+| 997 Hz 基波峰值，dBFS | −15.615 / −15.689 | −15.615 / −15.689 |
+| 全带宽残差与基波 RMS 比，dB | −67.36 / −66.99 | −67.33 / −66.95 |
+| 左至右 / 右至左串扰，dBc | −110.52 / −111.10 | −107.73 / −111.27 |
+
+左至右串扰均值升高约 2.8 dB，新版单轮为 −111.34 至 −102.82 dBc，六轮不足以归因于 RTL。脉冲偏移 73 至 74 帧，包含收发转换与队列时间。残差包括噪声和失真，未加权。
+
+![切换波形及残差](measurements/waveform.png)
+
+每毫秒在 0% 和 100% 之间反向时，持续音高通峰值达到 −61.94 dBFS。该激励会引入调制分量。[280 次断供对照](measurements/edges.csv)中，按接收帧计数停供 23 帧已可触发快速淡出，左路跳变达 2.16% FS，34 帧及以上的测试档出现欠载。对 32 帧队列，应在到达 16 帧低水位前补数。若供数可能长时间阻塞，增大队列或在停供前完成 CLOSE。无欠载标志仍可能听到衰减。
+
 ## 1.0.0 验收记录（2026-12-18）
 
 使用 FPGAFlow 1.5 运行 host 和 sim。固定输入后 52 项 XSim 全部通过。直通和保护模式分别覆盖七档采样率与 16/16、16/32、24/32 三种格式，另有深度 16 至 1024 的七档队列随机测试、AXI4-Lite、保护与计量、保持型 PCM 测试。两组 C 测试通过。Yosys 对深度 4 的 FIFO 模型和七种保护配置各检查 12 步，不能据此推断无限时长行为。
@@ -12,13 +53,13 @@
 vivado -mode batch -source tools/build.tcl
 vitis -s tools/ea_platform.py
 vitis -s tools/ea_app.py
-mkdir -p build/ea100/final
-vivado -mode batch -source tools/package.tcl -tclargs build/ea100/final/ip_repo/ArthurPanFPGA/embedded_audio_ip
+mkdir -p build/ea101/final
+vivado -mode batch -source tools/package.tcl -tclargs build/ea101/final/ip_repo/ArthurPanFPGA/embedded_audio_ip
 vivado -mode batch -source examples/loopback/board.tcl -tclargs 48000 32
 bash examples/loopback/compile.sh -DFULL -DSOAK=180
 python3 examples/loopback/run.py Line48 48000_32 USB_SERIAL
-python3 examples/loopback/verify.py build/ea100/final/Line48
-(cd build/ea100/final && python3 ../../../examples/loopback/timing.py)
+python3 examples/loopback/verify.py build/ea101/final/Line48
+(cd build/ea101/final && python3 ../../../examples/loopback/timing.py)
 ```
 
 其他采样率需同步修改板级构建参数和运行配置，每次使用新目录名。48 kHz 下，可将 FULL 和 SOAK 两个选项换成 -DEDGE、-DSWITCH 或 -DGUARD，再以 TX 深度 1024 重复 GUARD。每个窗口预热 0.2 秒，保留 0.5 秒双声道录音，24 位有符号数存入小端 32 位字。长测由 PS 全程逐样本与前一毫秒的周期波形比较，阈值为满量程的 1%。录音不覆盖上电瞬态。

@@ -23,7 +23,7 @@ module tb_audio #(parameter RATE=48000, BITS=24, SLOT=32);
  endfunction
  ea_engine #(0,RATE,BITS,SLOT,16) engine(
     clk,resetn,refclk,ctl,16'h8000,vector(sent),send,ready,
-    rx,rv,rr,mon,mv,mr,mclk,bclk,ws,recws,sd,unmuted,sd,frame,up,play,cap,fault,,,,);
+    rx,rv,rr,mon,mv,mr,mclk,bclk,ws,recws,sd,unmuted,sd,frame,up,play,cap,fault,,,,,6'b0,10'b0,1'b0,,,);
  reg [47:0] stalled;
  reg held=0;
  always @(posedge clk) if(up) begin

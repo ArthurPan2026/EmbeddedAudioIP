@@ -4,7 +4,7 @@
 
 ## 从旧版迁移
 
-选择 coreRevision 2，重新生成实例并检查 BUILD 为 0x00010000。默认 CLOCK_SOURCE=1 使用 100 MHz 双 PLL。外部 12.288 MHz 设计须显式选择 0。低延迟可用 32 帧 TX，供数可能中断数毫秒时可用 1024 帧 TX，并将 RX_DEPTH、MON_DEPTH 设为 32。预填水位分别为 24 和 768 帧。按[播放顺序](programming.zh-CN.md)显式启用 EA_SAFE。
+选择 coreRevision 3，重新生成实例并检查 BUILD 为 0x00010001。默认 CLOCK_SOURCE=1 使用 100 MHz 双 PLL。外部 12.288 MHz 设计须显式选择 0。低延迟可用 32 帧 TX，供数可能中断数毫秒时可用 1024 帧 TX，并将 RX_DEPTH、MON_DEPTH 设为 32。预填水位分别为 24 和 768 帧。按[播放顺序](programming.zh-CN.md)选择受控耳机输出或原有 EA_SAFE 模式。
 
 ![音频数据通路](figures/audio-overview.zh-CN.svg)
 

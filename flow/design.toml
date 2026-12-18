@@ -162,6 +162,11 @@ configuration_bound_on = "commit after both channels are captured, subject to WS
 reset_behavior = "aresetn discards pending writes"
 
 [[requirements]]
+id = "EA-OUTPUT"
+description = "Check managed gain retargeting, completed zero frames, release, mute hold, fault lockout and recovery."
+tests = ["sim"]
+
+[[requirements]]
 id = "EA-IDENTITY"
 description = "Check IP and driver identity, PCM rates, register offsets and bilingual guide consistency."
 tests = ["host"]

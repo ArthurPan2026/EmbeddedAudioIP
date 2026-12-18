@@ -3,7 +3,7 @@ schema_version = 2
 id = "embedded-audio-ip"
 name = "EmbeddedAudioIP"
 profile = "custom"
-version = "1.0.0"
+version = "1.0.1"
 
 [ip]
 template = "custom"
@@ -35,8 +35,8 @@ preset = "ip-standard"
 documents = ["contracts/ip-manifest.toml", "contracts/pcm-contract.json", "contracts/register-map.json"]
 
 [delivery.artifacts]
-vivado_ip = "build/fpga-flow/artifacts/releases/EmbeddedAudioIP-1.0.0-vivado-2025.2.1.zip"
-ps_driver = "build/fpga-flow/artifacts/releases/EmbeddedAudioIP-PS-Zynq7000-1.0.0.zip"
+vivado_ip = "build/fpga-flow/artifacts/releases/EmbeddedAudioIP-1.0.1-vivado-2025.2.1.zip"
+ps_driver = "build/fpga-flow/artifacts/releases/EmbeddedAudioIP-PS-Zynq7000-1.0.1.zip"
 manual_en = "build/fpga-flow/manuals/product-guide.pdf"
 manual_zh = "build/fpga-flow/manuals/product-guide.zh-CN.pdf"
 
@@ -55,6 +55,14 @@ required_stages = ["product_guides", "release"]
 optional_suites = []
 [tests]
 source_roots = ["tests"]
+[[tests.bench]]
+name = "tb_envelope"
+sources = ["tests/tb_envelope.sv"]
+top = "tb_envelope"
+[[tests.bench]]
+name = "tb_managed"
+sources = ["tests/tb_managed.sv"]
+top = "tb_managed"
 [[tests.bench]]
 name = "tb_audio"
 sources = ["tests/tb_audio.sv"]
@@ -141,7 +149,7 @@ kind = "build"
 description = "Check audio profiles and package the IP and PS driver pair"
 command = ["python3", "tools/release.py", "{out_dir}/artifacts/releases"]
 inputs = ["ip/**","software/**","contracts/**","LICENSES/**","examples/**","tools/**","tests/**","VERSION","fpga-project.toml"]
-outputs = ["build/fpga-flow/artifacts/releases/EmbeddedAudioIP-1.0.0-vivado-2025.2.1.zip","build/fpga-flow/artifacts/releases/EmbeddedAudioIP-PS-Zynq7000-1.0.0.zip","build/fpga-flow/artifacts/releases/SHA256SUMS"]
+outputs = ["build/fpga-flow/artifacts/releases/EmbeddedAudioIP-1.0.1-vivado-2025.2.1.zip","build/fpga-flow/artifacts/releases/EmbeddedAudioIP-PS-Zynq7000-1.0.1.zip","build/fpga-flow/artifacts/releases/SHA256SUMS"]
 success_markers = ["EA_RELEASE_OK"]
 timeout_seconds = 2400
 toolchains = ["python","vivado"]

@@ -2,6 +2,47 @@
 
 **English** · [简体中文](validation.zh-CN.md)
 
+## 1.0.1 checks on 2026-12-18
+
+56 XSim cases include the previous 52, all 101 × 101 volume pairs checked frame by frame and three managed configurations. C driver tests passed. Temporal induction covered local gain bounds, monotonicity, normal step size, pin permission and fault interlocks. The 12-step FIFO and legacy guard checks do not establish system liveness. The routed standalone 48 kHz 24/32 design at depth 32 used 2,334 LUTs, 4,357 FFs, no BRAM and four DSPs. WNS was +0.675 ns and WHS +0.222 ns.
+
+Disconnect headphones and speakers and connect J5 to J7. Follow the build steps below through board.tcl on this branch, then run the following commands. Wait for readback before each power cycle and give each trial a new directory name.
+
+```sh
+bash examples/loopback/compile.sh managed
+python3 examples/loopback/run.py Cold101A 48000_32 USB_SERIAL
+```
+
+Each independent start used the playback warm-up before enabling the ADC. Each run recorded 18 × 50,638 stereo frames. Window 1 alternated 95% and 100% 14 times during a −10 dBFS 250 Hz tone. The table shows the median absolute peak in the next 500 frames after a bidirectional fourth-order 3 kHz high-pass filter. Windows 6 through 15 issued 1,060 writes at 480-frame intervals with digital silence. The maximum step excludes gaps between windows. Windows 16 and 17 tested HOLD and OPEN. Windows 3 and 4 changed analog gain as a control.
+
+| Start | Left / right median peak (dBFS) | Maximum silent step (% FS) |
+| --- | --- | --- |
+| 1 | −74.11 / −73.95 | 0.032723 |
+| 2 | −74.38 / −74.28 | 0.032151 |
+| 3 | −73.83 / −73.88 | 0.034058 |
+
+There were no capture gaps, error flags or near-rail samples. These measurements exclude switch-on, the interval before warm-up and actual headphone loading. The historical 1.0.0 results below use command paths updated for the current branch.
+
+### Paired comparison and failure boundaries
+
+![Silent sweep and in-tone changes](measurements/comparison.png)
+
+On the same 1.0.1 bitstream, run SAFE first three times and managed first three times. Fit a sine and DC over 48,000 frames per steady window. The table averages six results in dB and uses the median peak method above. See [per-run metrics](measurements/quality.csv) and [power cycle and reload data](measurements/results.csv).
+
+| Metric, left / right | SAFE | Managed |
+|---|---|---|
+| Median high-pass peak during adjustment, dBFS | −69.11 / −69.65 | −74.51 / −74.32 |
+| DC-removed silence RMS, dBFS | −86.02 / −85.83 | −86.04 / −85.89 |
+| 997 Hz fundamental peak, dBFS | −15.615 / −15.689 | −15.615 / −15.689 |
+| Full-band residual / fundamental RMS, dB | −67.36 / −66.99 | −67.33 / −66.95 |
+| Left to right / right to left leakage, dBc | −110.52 / −111.10 | −107.73 / −111.27 |
+
+Mean left-to-right leakage increased by about 2.8 dB. Managed runs ranged from −111.34 to −102.82 dBc. Six trials cannot isolate an RTL effect. The 73–74 frame impulse offset includes converters and queuing. Residuals include unweighted noise and distortion.
+
+![Switching waveform and residuals](measurements/waveform.png)
+
+Alternating 0% and 100% every millisecond introduces modulation and produced a high-pass peak of −61.94 dBFS on the tone. Across [280 induced gaps](measurements/edges.csv), pausing supply for 23 RX frames could trigger an early fade with a 2.16% FS left step. Tested gaps of 34 frames and above produced underruns. Refill a 32-frame queue before it reaches the 16-frame watermark. Use a deeper queue or finish CLOSE before a long stall. A zero underrun count alone cannot exclude audible fades.
+
 ## 1.0.0 acceptance on 2026-12-18
 
 Run the host and simulation suites with FPGAFlow 1.5. The final fixed-input run passed 52 XSim cases. Raw and protected playback covered all seven rates in 16/16, 16/32 and 24/32 formats. Random queue tests exercised depths 16 through 1024 in powers of two. The other three cases cover AXI4-Lite, the guard and meter, and held PCM. Both C tests passed. Yosys checked the depth-four FIFO model and seven guard configurations for 12 steps. These bounds do not prove indefinite behavior.
@@ -12,13 +53,13 @@ On Zybo Z7-20 with SSM2603, connect J5 to J7 only. Disconnect headphones and spe
 vivado -mode batch -source tools/build.tcl
 vitis -s tools/ea_platform.py
 vitis -s tools/ea_app.py
-mkdir -p build/ea100/final
-vivado -mode batch -source tools/package.tcl -tclargs build/ea100/final/ip_repo/ArthurPanFPGA/embedded_audio_ip
+mkdir -p build/ea101/final
+vivado -mode batch -source tools/package.tcl -tclargs build/ea101/final/ip_repo/ArthurPanFPGA/embedded_audio_ip
 vivado -mode batch -source examples/loopback/board.tcl -tclargs 48000 32
 bash examples/loopback/compile.sh -DFULL -DSOAK=180
 python3 examples/loopback/run.py Line48 48000_32 USB_SERIAL
-python3 examples/loopback/verify.py build/ea100/final/Line48
-(cd build/ea100/final && python3 ../../../examples/loopback/timing.py)
+python3 examples/loopback/verify.py build/ea101/final/Line48
+(cd build/ea101/final && python3 ../../../examples/loopback/timing.py)
 ```
 
 For other rates change both the board arguments and the run profile. Use a fresh directory name per run. At 48 kHz substitute -DEDGE, -DSWITCH or -DGUARD for the FULL and SOAK options. Repeat GUARD with TX depth 1024. Each trial stores 0.5 s of stereo signed 24-bit samples in little-endian 32-bit words per window after 0.2 s warm-up. The long test checks the entire interval on the PS against the previous millisecond of the periodic signal with a 1% full-scale threshold. The short recording cannot capture power-on transients.

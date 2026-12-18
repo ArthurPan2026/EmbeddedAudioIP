@@ -18,7 +18,7 @@ module tb_protected #(parameter integer RATE=48000,BITS=24,SLOT=32);
  wire signed [24:0] delta=$signed(r)-prev;
  ea_engine #(0,RATE,BITS,SLOT,16,1,1,1,128,256) e(
    clk,rst,refclk,ctl,gain,word,sent<limit,ready,rx,rv,1'b1,mon,mv,1'b1,
-   mclk,bclk,ws,recws,sd,unmuted,sd,frame,up,play,cap,fault,fill,,state,raw);
+   mclk,bclk,ws,recws,sd,unmuted,sd,frame,up,play,cap,fault,fill,,state,raw,6'b0,10'b0,1'b0,,,);
  always @(posedge clk)if(up)begin
    if(ready&&sent<limit)sent<=sent+1;
    if(play)commits<=commits+1;

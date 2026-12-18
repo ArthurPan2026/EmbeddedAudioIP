@@ -36,7 +36,9 @@ module tb_axil;
  initial begin
    #1 rst=0;#72 rst=1;
    write(0,1,15,2);read(0,'h45414950,0);
-   read(8,'h10000,0);read('h3c,32,0);
+   read(8,'h10001,0);read('h3c,32,0);read(12,15,0);
+   write('he0,9,1,2);write('he0,9,15,0);read('he0,9,0);
+   write('he4,5,15,2);write('he0,0,15,0);
    write('h34,'h5011,15,0);write('h34,8,1,0);read('h34,'h5008,0);
    write('h38,1,15,2);read('hc8,0,0);read('hdc,0,0);
    write('h30,8,1,0);read('h30,'h8008,0);

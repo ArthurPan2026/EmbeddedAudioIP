@@ -4,7 +4,7 @@
 
 ## Migrating an existing design
 
-Regenerate the instance with coreRevision 2 and check BUILD for 0x00010000. CLOCK_SOURCE=1 defaults to two PLLs with a 100 MHz reference. Select 0 explicitly for external 12.288 MHz. Use 32 TX frames for low latency or 1024 for millisecond stalls, with RX_DEPTH and MON_DEPTH set to 32. The respective prefill thresholds are 24 and 768 frames. Follow the [playback sequence](programming.md) to enable EA_SAFE.
+Regenerate the instance with coreRevision 3 and check BUILD for 0x00010001. CLOCK_SOURCE=1 defaults to two PLLs with a 100 MHz reference. Select 0 explicitly for external 12.288 MHz. Use 32 TX frames for low latency or 1024 for millisecond stalls, with RX_DEPTH and MON_DEPTH set to 32. The respective prefill thresholds are 24 and 768 frames. Follow the [playback sequence](programming.md) to select managed headphone output or legacy EA_SAFE.
 
 Add `ip_repo` to the Vivado IP catalog and instantiate `ArthurPanFPGA:audio:embedded_audio_ip:1.0`. Connect `aclk` (100 MHz in the example), active-low `aresetn` and `audio_ref_clk`. Hold reset until the reference is stable. Map `s_axi` to a free 4 KiB region. AXI and all streams share aclk.
 

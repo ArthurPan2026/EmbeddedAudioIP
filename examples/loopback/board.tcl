@@ -3,12 +3,12 @@ if {[llength $argv]} {set rate [lindex $argv 0]}
 set depth 32
 if {[llength $argv]>1} {set depth [lindex $argv 1]}
 set root [pwd]
-set out $root/build/ea100/final/r${rate}_$depth
+set out $root/build/ea101/final/r${rate}_$depth
 file mkdir $out
 create_project -force audio $out -part xc7z020clg400-1
 set_property board_part digilentinc.com:zybo-z7-20:part0:1.2 [current_project]
 set_property target_language Verilog [current_project]
-set_property ip_repo_paths $root/build/ea100/final/ip_repo [current_project]
+set_property ip_repo_paths $root/build/ea101/final/ip_repo [current_project]
 update_ip_catalog
 add_files examples/loopback/probe.v
 create_bd_design ea_system

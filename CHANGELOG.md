@@ -2,6 +2,13 @@
 
 **English** · [简体中文](CHANGELOG.zh-CN.md)
 
+## 1.0.1
+
+**v1.0.1** adjusts gain on audio frame boundaries. Before muting the headphone pin, the controller confirms that two complete zero-gain frames have left the serializer. Use coreRevision 3 and the matching driver.
+
+- Add OPEN, HOLD and CLOSE with tag and EPOCH checks, mute settling and fault lockout. Keep legacy controls and pre-gain monitoring.
+- Add the Zybo SSM2603 muted warm-up profile, frame-level gain tests and measurements for supply gaps and volume changes. See [validation](docs/validation.md).
+
 ## 1.0.0
 
 - Added optional protected startup, mute, watermarks and refill. Keep CONTROL bit 6 clear for direct control. Apply mode changes only after resetting the stream.

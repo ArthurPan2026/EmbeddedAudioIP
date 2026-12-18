@@ -1,10 +1,14 @@
 # EmbeddedAudioIP
 
-**English** · [简体中文](README.zh-CN.md)　|　[Product guide](docs/product-guide.md) · [Integration](docs/integration.md) · [Validation](docs/validation.md) · [Download v1.0.0](https://github.com/ArthurPan2026/EmbeddedAudioIP/releases/tag/v1.0.0)
+**v1.0.1** adjusts gain on audio frame boundaries. Before muting the headphone pin, the controller confirms that two complete zero-gain frames have left the serializer. Use coreRevision 3 and the matching driver.
+
+**English** · [简体中文](README.zh-CN.md)　|　[Product guide](docs/product-guide.md) · [Integration](docs/integration.md) · [Validation](docs/validation.md) · [Download v1.0.1](https://github.com/ArthurPan2026/EmbeddedAudioIP/releases/tag/v1.0.1)
 
 **Full-duplex stereo I²S master for Zynq-7000.** Connect AXI4-Stream PCM to an external audio codec in programmable logic. A dedicated monitor stream carries the original samples the transmitter actually consumes. Feed HDMI or a signal analyzer without applying speaker gain or mute to the monitor audio.
 
-**First use**　Start with `ea_start_safe`, `EA_MINUS_4_DB` and a 32-frame playback queue. Feed leading zeros until unmute and ramp completion. For millisecond-scale source stalls choose DEPTH 1024 and set RX_DEPTH and MON_DEPTH to 32. See [playback and metering](docs/programming.md).
+**Headphone integration**　Use `ea_start_managed`, `EA_MINUS_4_DB` and a 32-frame TX queue. Supply zeros through OPEN acknowledgement and ramp completion. Use HOLD for temporary silence and CLOSE before rerouting. `ea_start_safe` remains available for legacy designs. See [driver sequencing](docs/programming.md).
+
+Across three independent power cycles after warm-up, the largest adjacent step over 3,180 silent writes was 0.03406% FS. See [loopback results](docs/validation.md) for in-tone transitions, crosstalk and stalls. The ADC cannot observe the power-switch instant.
 
 | Design choice | Supported configuration |
 |---|---|
@@ -20,7 +24,7 @@ Solid arrows carry samples. Dashed arrows show control. [Editable diagram](docs/
 
 ## Playback during a stall
 
-A stereo cable connected J5 to J7 on a Zybo Z7-20. At 48 kHz with a 32-frame TX queue, a 35-frame stall produced a maximum left-channel step of 29.38% of full scale in raw mode and 2.75% with protection. The guard can attenuate early and extend silence during refill. Soft-mute before changing sources.
+In the v1.0.0 baseline, a stereo cable connected J5 to J7 on a Zybo Z7-20. At 48 kHz with a 32-frame TX queue, a 35-frame stall produced a maximum left-channel step of 29.38% of full scale in raw mode and 2.75% with protection. The guard can attenuate early and extend silence during refill. Soft-mute before changing sources.
 
 ![Measured playback during two supply interruptions](docs/measurements/loopback.png)
 
@@ -28,10 +32,10 @@ A stereo cable connected J5 to J7 on a Zybo Z7-20. At 48 kHz with a 32-frame TX 
 
 ## Integrate a release
 
-Verify the local hardware and PS archives against `SHA256SUMS`, then add the extracted `ip_repo` to Vivado. Use these commands only if your [FPGAFlow](https://github.com/ArthurPan2026/FPGAFlow) catalog contains 1.0.0.
+Verify the release hardware and PS archives against `SHA256SUMS`, then add the extracted `ip_repo` to Vivado. Use these commands only if your [FPGAFlow](https://github.com/ArthurPan2026/FPGAFlow) catalog contains 1.0.1.
 
 ```sh
-fpga-flow ip add EmbeddedAudioIP@1.0.0
+fpga-flow ip add EmbeddedAudioIP@1.0.1
 fpga-flow ip validate
 fpga-flow ip generate
 ```

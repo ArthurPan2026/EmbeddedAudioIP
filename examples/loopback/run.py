@@ -2,7 +2,7 @@ import time,sys,subprocess,serial,shutil,hashlib
 from pathlib import Path
 name,rate,sn=sys.argv[1:]
 if not name.isalnum() or not sn.isalnum() or rate.count('_')!=1 or not rate.replace('_','').isdigit():raise ValueError('name, rate_depth, serial')
-base=Path('build/ea100/final')
+base=Path('build/ea101/final')
 d=base/name
 # Require explicit hardware selection.
 port,=Path('/dev/serial/by-id').glob('*_'+sn+'-if01-port0')
@@ -11,7 +11,7 @@ assert bit.exists() and name.isalnum()
 d.mkdir()
 shutil.copy(base/'test.elf',d)
 with (d/'sha256').open('w') as file:
- for p in [bit,d/'test.elf',*Path('examples/loopback').glob('*.*[cvl]'),*Path('ip/hdl').glob('*'),Path('software/ssm2603.c'),Path('build/vitis-final/ea_platform/hw/sdt/ps7_init.tcl')]:
+ for p in [bit,d/'test.elf',*Path('examples/loopback').glob('*.*[cvl]'),*Path('ip/hdl').glob('*'),*Path('software').glob('*.[ch]'),Path('build/vitis-final/ea_platform/hw/sdt/ps7_init.tcl')]:
   print(hashlib.sha256(p.read_bytes()).hexdigest(),p,file=file)
 with serial.Serial(str(port),115200,timeout=.5,exclusive=True) as s,(d/'uart.log').open('w') as log,(d/'jtag.log').open('w') as jl:
  s.reset_input_buffer()

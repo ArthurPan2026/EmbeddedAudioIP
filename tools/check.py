@@ -26,7 +26,8 @@ def simulate(quick):
     if quick:
         jobs = [("tb_audio", 48000, 24, 32)]
     else:
-        jobs += [("tb_axil",), ("tb_held",), ("tb_guard",)]
+        jobs += [("tb_envelope",),("tb_managed",48000,24,32),("tb_managed",96000,16,16),
+                 ("tb_managed",8000,16,32),("tb_axil",), ("tb_held",), ("tb_guard",)]
         jobs += [("tb_queue",d) for d in (16,32,64,128,256,512,1024)]
         jobs += [("tb_protected",r,b,s) for r in rates
                  for b,s in [(16,16),(16,32),(24,32)]]
@@ -51,6 +52,10 @@ def simulate(quick):
                 marker=rf"QUEUE_PASS\s+{params[0]}\b"
             elif top=="tb_guard":
                 marker="GUARD_PASS"
+            elif top=="tb_envelope":
+                marker="ENVELOPE_PASS pairs=10201"
+            elif top=="tb_managed":
+                marker=r"MANAGED_PASS\s+%d\s+%d\s+%d\b"%tuple(params)
             elif top=="tb_protected":
                 marker=r"SAFE_PASS\s+%d\s+%d\s+%d\b"%tuple(params)
             elif params:
@@ -78,7 +83,10 @@ if __name__=="__main__":
             run("yosys","-q","-p",f"read_verilog -formal -sv ip/hdl/ea_guard.sv; chparam -set DEPTH {depth} ea_guard; prep -top ea_guard; async2sync; chformal -lower; opt; sat -verify -prove-asserts -set-assumes -seq 12")
             print("GUARD_BMC_PASS",depth,flush=True)
         run("yosys","-q","-p","read_verilog -formal -sv ip/hdl/ea_queue.sv; chparam -set DEPTH 4 ea_queue; prep -top ea_queue; memory_map; async2sync; chformal -lower; opt; sat -verify -prove-asserts -set-assumes -seq 12")
+        for module in ("ea_output_ctrl","ea_envelope"):
+            run("yosys","-q","-p",f"read_verilog -formal -sv ip/hdl/{module}.sv; prep -top {module}; async2sync; chformal -lower; opt; sat -verify -set-assumes -prove-asserts -tempinduct -maxsteps 5")
+            print("OUTPUT_INDUCTION_PASS",module,flush=True)
         print("EA_CHECK_OK")
         if args.result:
             args.result.parent.mkdir(parents=True,exist_ok=True)
-            args.result.write_text("52 XSim cases, codec and register driver, FIFO and 7 guard BMC profiles passed\n")
+            args.result.write_text("56 XSim cases, C drivers, FIFO and guard BMC, output and envelope induction passed\n")
