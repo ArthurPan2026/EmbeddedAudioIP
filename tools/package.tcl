@@ -7,7 +7,12 @@ set_property top embedded_audio_ip [current_fileset]
 update_compile_order -fileset sources_1
 ipx::package_project -root_dir $dest -vendor ArthurPanFPGA -library audio -taxonomy /Audio -import_files -force
 set core [ipx::current_core]
-set_property -dict {name embedded_audio_ip display_name EmbeddedAudioIP vendor_display_name ArthurPanFPGA version 1.0 core_revision 1 description {Stereo I2S and packed 48-bit PCM bridge}} $core
+set_property -dict {name embedded_audio_ip display_name EmbeddedAudioIP vendor_display_name ArthurPanFPGA version 1.0 core_revision 2 description {Stereo I2S with protected PCM playback and metering}} $core
+foreach name {RX_DEPTH MON_DEPTH} {
+ set p [ipx::get_user_parameters $name -of_objects $core]
+ set_property value_validation_type list $p
+ set_property value_validation_list {0 16 32 64 128 256 512 1024} $p
+}
 foreach {name choices} {CLOCK_SOURCE {0 1 2} RATE {8000 12000 16000 24000 32000 48000 96000} BITS {16 24} SLOT {16 32} DEPTH {16 32 64 128 256 512 1024} ENABLE_TX {0 1} ENABLE_RX {0 1} ENABLE_MONITOR {0 1}} {
  set p [ipx::get_user_parameters $name -of_objects $core]
  set_property value_validation_type list $p

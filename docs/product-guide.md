@@ -4,7 +4,7 @@
 
 ## Architecture and selection
 
-EmbeddedAudioIP 0.3.0 plays and captures stereo audio simultaneously on Zynq-7000. Each time the transmitter consumes a PCM frame, it submits the original data to the monitor path. Speaker volume changes leave the monitor signal intact. During an underrun the serializer inserts silence without adding a monitor sample.
+EmbeddedAudioIP 1.0.0 plays and captures stereo audio simultaneously on Zynq-7000. Each time the transmitter consumes a PCM frame, it submits the original data to the monitor path. Speaker volume changes leave the monitor signal intact. During an underrun the serializer inserts silence without adding a monitor sample.
 
 ![Solid arrows carry samples. Dashed arrows show control.](figures/audio-overview.svg)
 
@@ -14,10 +14,30 @@ EmbeddedAudioIP 0.3.0 plays and captures stereo audio simultaneously on Zynq-700
 |---|---|
 | RATE | 8, 12, 16, 24, 32, 48 or 96 kHz. Enter the value in Hz |
 | BITS / SLOT | Word/slot widths of 16/16, 16/32 or 24/32 bits |
-| DEPTH | 16 to 1024 stereo frames per queue in powers of two. Default 32 |
+| DEPTH | TX uses powers of two from 16 to 1024 frames, default 32. RX_DEPTH and MON_DEPTH inherit TX at 0 or select their own sizes |
 | ENABLE_TX, ENABLE_RX, ENABLE_MONITOR | Each accepts 0 or 1. All default to 1. Monitoring requires playback |
 
 Both directions share one sample rate. The application supplies DMA, rate conversion and OS drivers. The design excludes the 44.1 kHz family.
+
+<!-- pagebreak -->
+
+## Protected playback and metering
+
+Set CONTROL bit 6 (EA_SAFE) with TX. Raw mode retains direct controls. Mute and reset the data path before changing modes or replacing a stream. The gain multiplier rounds to nearest, ties to even. Unity preserves input precision. A 16-bit slot sends the top 16 bits.
+
+| Offset | Access | Meaning |
+|---|---|---|
+| 0x34 | RW | CEILING caps target gain. Default 32768, 20675 for about −4 dB, 16423 for about −6 dB |
+| 0x38 | R | GUARD low 16 bits show gain. Bits 16, 17 and 18 mean filled, low watermark latched and settled silence |
+| 0x3C | R | Playback queue capacity in stereo frames |
+| 0xC8 / 0xCC | R | Complete blocks and frames with either channel at a 24-bit rail since data path reset |
+| 0xD0 / 0xD4 | R | Floor of mean square of the signed upper 16 bits, left and right, last complete block |
+| 0xD8 / 0xDC | R | Left and right absolute 24-bit peaks from the same block |
+
+1. Check BUILD for 0x00010000. Call ea_start_safe and feed zeros while muted. Playback begins at 75% fill. Unmute the codec, call ea_soft_mute(ip,0) and wait for target gain before sending content.
+2. Normal fades step by up to 64 per frame. At half full an accelerated fade uses the remaining reserve. After silence, returning data refill the queue before consumption resumes. Missing slots still count. Depths of 128 or more infer block RAM.
+3. Call ea_soft_mute(ip,1) before switching. Keep feeding PCM until ea_quiet succeeds, then mute the codec and disable TX. Bound the wait and check clocks. Pad short clips with leading and trailing zeros. Hard reset and direct TX disable bypass the fade.
+4. ea_meter_read covers 1024 consumed pre-gain frames. Divide the square root of mean square by 32768 for normalized RMS. Rail counts do not measure analog clipping. The gain ceiling cannot detect arbitrary intersample peaks.
 
 <!-- pagebreak -->
 
@@ -57,7 +77,7 @@ All three queues run on `aclk`. A full queue can accept a new frame on the cycle
 | 1 | 100 MHz | Two PLLs generate 48 MHz and then 12.288 MHz |
 | 2 | 100 MHz | A fractional MMCM generates 12.288 MHz |
 
-A fresh FPGAFlow catalog install selects 0. The RTL default and Zybo example use 1. The reference `aclk` is 100 MHz. Hold `aresetn` low until the reference stabilizes, then release synchronously to the control clock. A synchronized lock indication enables the master clock divider. The data path releases reset synchronously in each domain. Software reset discards queued and in-flight data.
+The 1.0.0 manifest, RTL and Zybo example default to 1. The reference `aclk` is 100 MHz. Hold `aresetn` low until the reference stabilizes, then release synchronously to the control clock. A synchronized lock indication enables the master clock divider. The data path releases reset synchronously in each domain. Software reset discards queued and in-flight data.
 
 ### I²S timing
 
@@ -81,7 +101,7 @@ Map `s_axi` into 4 KiB. Addresses below are byte offsets. Undefined reads and wr
 |---|---|---|
 | 0x00, 0x04 | R | ID 0x45414950 and ABI 0x00010000 |
 | 0x08, 0x0C | R | Hardware build word and capabilities. Low three bits indicate TX, RX and monitor |
-| 0x10 | RW | Bits 0–5 enable TX, RX, DAC mute, external output, gain ramp and serial loopback. Bit 7 resets the data path |
+| 0x10 | RW | Bits 0–5 enable TX, RX, DAC mute, external output, gain ramp and serial loopback. Bit 6 enables protection. Bit 7 resets the data path |
 | 0x14 | R | Bit 0 indicates control-domain readiness. Bit 1 reads codec_muten |
 | 0x18, 0x1C | R | FORMAT bits 15–8 give slot width and the low byte gives word width. RATE is in Hz |
 | 0x30 | RW | DAC gain. Zero mutes and 32768 selects unity. Effective gain saturates at unity |
@@ -99,7 +119,7 @@ Serialize `ea_snapshot` calls. Compute unsigned differences of cumulative counts
 
 ## Bring-up and diagnostics
 
-1. Check both ZIP digests. Add the extracted `ip_repo` to Vivado 2025.2.1 and instantiate `ArthurPanFPGA:audio:embedded_audio_ip:1.0`, coreRevision 1. Recreate older instances and review connections. Wire the interfaces above and allocate a dedicated address range.
+1. Check both ZIP digests. Add the extracted `ip_repo` to Vivado 2025.2.1 and instantiate `ArthurPanFPGA:audio:embedded_audio_ip:1.0`, coreRevision 2. Recreate older instances and review connections. Wire the interfaces above and allocate a dedicated address range.
 2. Call `ea_configure` using `ea.h` from `Audio/Lib` and the assigned base address. For −1 check ID, ABI, sample rate and word width. For −2 check clocks and reset. Read FORMAT separately for slot width.
 3. Keep hardware mute asserted. Prepare nonzero PCM, enable TX, RX and digital loopback and drain both output streams. Across two snapshots playback and capture should advance without new errors. Stop streaming and disable loopback.
 4. On Zybo Z7-20, configure the SSM2603 via XIicPs at 7-bit address 0x1A. Select line or microphone input in `ssm_init`. A successful write confirms bus transfer only. Set gain to zero, unmute the codec, set EA_ALLOW_OUTPUT and EA_RAMP, then raise gain gradually. A step of up to 64 per frame gives a full-scale ramp of about 10.67 ms at 48 kHz.
@@ -143,14 +163,14 @@ Run `python3 tools/check.py`. The `tb_held` bench also checks right-channel isol
 
 **Standalone verification records**
 
-| Version | Evidence |
+| Test category | 1.0.0 results |
 |---|---|
-| 0.3.0 | `python3 tools/check.py` checks 21 serial profiles, AXI4-Lite, the front end, codec C tests and a four-entry queue over 12 steps. Look for EA_CHECK_OK |
-| 0.2.0 | An independent integer model compared 3000 front-end frames bit for bit. Pin-level simulations covered 24000 frames each at 16 and 24 bits |
-| 0.1.0 | Reference system on xc7z020clg400-1, Vivado 2025.2.1, including the PS interface, AXI interconnect and tone generator. 1241 LUT, 2443 FF, 2 DSP, 0 BRAM. WNS +1.313 ns, WHS +0.224 ns, minimum bus skew slack +4.178 ns |
-| 0.1.0 | Board loopback covered 96001 frames in 2 s. Codec mode covered 480000 frames per direction in 10 s. Neither window recorded faults |
+| Suite | `python3 tools/check.py` covers 42 raw and protected profiles, seven FIFO sizes, fade and meter logic, AXI, front end, drivers and 12-step bounded checks |
+| Board | Zybo Z7-20, J5 to J7, 24/32 bits at seven rates. No unexpected underruns over 11000 protected starts. All 128 soft-muted switches passed |
+| Timing | Minimum slack over eight routed loopback designs was 1.454 ns setup, 0.221 ns hold and 3.893 ns bus skew |
+| Stall | At 48 kHz, 250 Hz and −6 dBFS, a 35-frame stall with depth 32 gave a peak left step of 29.38% of full scale raw and 2.75% protected |
 
-The reference design retained one CDC-6 and 114 CDC-15 warnings. Review individual paths in each integration. Historical results do not qualify a new system. No analog cable connected J5 to J7. Analog distortion, crosstalk, end-to-end latency, jitter, power and long-term drift remain unmeasured.
+Refill can extend silence. Recheck CDC, timing and I/O constraints at integration. Use external instruments for jitter, loaded power and long-term drift.
 
 ### Create a local delivery
 
@@ -158,7 +178,7 @@ Use FPGAFlow 1.5, Python 3.15, the docs extra, Vivado XSim, GCC and Yosys in the
 
 ```sh
 fpga-flow ip acceptance plan
-fpga-flow release-plan --version 0.3.0
+fpga-flow release-plan --version 1.0.0
 fpga-flow release-run --plan-id ID
 fpga-flow ip delivery verify DIR
 fpga-flow ip acceptance audit

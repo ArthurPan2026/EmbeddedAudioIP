@@ -135,7 +135,7 @@ rate_matching = "none"
 name = "playback"
 accepted_on = "s_axis_pcm_tx_tvalid && s_axis_pcm_tx_tready"
 completed_on = "tx_commit on feedback of an actual serializer take"
-configuration_bound_on = "gain travels with the sample in forward, mute and enable apply at serial frame load"
+configuration_bound_on = "gain travels with each sample. Raw mute applies at frame load. Protected mode ramps gain and gates initial dispatch on prefill"
 reset_behavior = "discard_incomplete"
 
 [[transactions]]
@@ -189,4 +189,9 @@ tests = ["sim"]
 [[requirements]]
 id = "EA-CODEC"
 description = "Check SSM2603 configuration sequences and injected I2C failures."
+tests = ["sim"]
+
+[[requirements]]
+id = "EA-PROTECT"
+description = "Check prefill, quiet drain, empty-queue recovery, gain bounds, independent queues and pre-gain metering."
 tests = ["sim"]

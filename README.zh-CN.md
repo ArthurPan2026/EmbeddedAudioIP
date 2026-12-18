@@ -1,8 +1,10 @@
 # EmbeddedAudioIP
 
-[English](README.md) · **简体中文**　|　[产品手册](docs/product-guide.zh-CN.md) · [接入指南](docs/integration.zh-CN.md) · [验证记录](docs/validation.zh-CN.md) · [下载 v0.3.0](https://github.com/ArthurPan2026/EmbeddedAudioIP/releases/tag/v0.3.0)
+[English](README.md) · **简体中文**　|　[产品手册](docs/product-guide.zh-CN.md) · [接入指南](docs/integration.zh-CN.md) · [验证记录](docs/validation.zh-CN.md) · [下载 v1.0.0](https://github.com/ArthurPan2026/EmbeddedAudioIP/releases/tag/v1.0.0)
 
 **面向 Zynq-7000 的全双工立体声 I²S 主机。** 在可编程逻辑中连接 AXI4-Stream PCM 与外部音频编解码器。监听端口只输出发送器实际取走的原始样本，便于同步送往 HDMI 或信号分析模块。调整扬声器增益或静音时，监听数据保持原始幅值。
+
+**首次使用建议**　选用 `ea_start_safe`、`EA_MINUS_4_DB` 和 32 帧播放队列。持续提供前导零帧，在解除静音并完成渐变后开始有效内容。前端可能暂停数毫秒时可将 DEPTH 设为 1024，RX_DEPTH 和 MON_DEPTH 分别设为 32。详见[播放与计量](docs/programming.zh-CN.md)。
 
 | 选型项 | 支持范围 |
 |---|---|
@@ -16,17 +18,25 @@
 
 实线表示样本传输，虚线表示控制通路。[可编辑图源](docs/figures/audio-overview.zh-CN.drawio) · [保持型音源前端](docs/product-guide.zh-CN.md#保持型音源前端)
 
+## 断供时的实际表现
+
+Zybo Z7-20 的 J5 输出经线缆回接 J7。48 kHz 下，32 帧播放队列断供 35 帧时，左声道最大相邻采样差从满量程的 29.38% 降至 2.75%。保护会提前降低音量，恢复时可能延长静音。切换音源前请先执行软静音。
+
+![实测断供与恢复波形](docs/measurements/loopback.zh-CN.png)
+
+[七档采样率实测](docs/validation.zh-CN.md) · [原始统计表](docs/measurements/rates.csv)
+
 ## 接入现有工程
 
-从上方发布页获取 Vivado IP 和配套 PS 驱动，核对 `SHA256SUMS`。将解压后的 `ip_repo` 加入 Vivado。也可在应用工程根目录使用 [FPGAFlow](https://github.com/ArthurPan2026/FPGAFlow) 安装同一版本。
+从本地交付目录获取配套的 Vivado IP 与 PS 驱动，核验 `SHA256SUMS` 后将 `ip_repo` 加入 Vivado。只有在 [FPGAFlow](https://github.com/ArthurPan2026/FPGAFlow) 使用的目录已收录 1.0.0 时才使用下列命令。
 
 ```sh
-fpga-flow ip add EmbeddedAudioIP@0.3.0
+fpga-flow ip add EmbeddedAudioIP@1.0.0
 fpga-flow ip validate
 fpga-flow ip generate
 ```
 
-在空白 Block Design 中执行 `.fpga-flow-ip/integrate.tcl`。按 `drivers.json` 引入驱动，并根据[接入指南](docs/integration.zh-CN.md)连接时钟、复位、AXI、PCM 和板级引脚。**先核对 CLOCK_SOURCE**，目录首次安装默认选择外部时钟，Zybo Z7-20 示例使用双 PLL，安装时需追加 `--set EmbeddedAudioIP.CLOCK_SOURCE=1`。
+在空白 Block Design 中执行 `.fpga-flow-ip/integrate.tcl`。按 `drivers.json` 引入驱动，并根据[接入指南](docs/integration.zh-CN.md)连接时钟、复位、AXI、PCM 和板级引脚。**先核对 CLOCK_SOURCE**，1.0.0 清单默认使用 100 MHz 输入，Zybo Z7-20 示例使用双 PLL，若要显式指定可追加 `--set EmbeddedAudioIP.CLOCK_SOURCE=1`。
 
 将 `s_axi` 映射到独立地址段。按[寄存器和驱动](docs/programming.zh-CN.md)读取偏移 `0x00` 的标识 `0x45414950` 和偏移 `0x04` 的 ABI `0x00010000`。数字回环中应看到收发计数递增且错误计数保持不变。由旧版本迁移至 `ArthurPanFPGA:audio:embedded_audio_ip:1.0` 时，重新实例化并检查连接。
 
@@ -44,6 +54,6 @@ fpga-flow ip delivery plan
 
 构建手册需安装 FPGAFlow 的 `docs` 扩展、Pango、Noto Sans、Noto Sans CJK SC 和 DejaVu Sans Mono。完整回归与交付还需 Vivado XSim、GCC 和 Yosys，详见[产品手册](docs/product-guide.zh-CN.md)。双语 PDF 独立交付，历史发布包保持原样。
 
-[验证记录](docs/validation.zh-CN.md)按版本列出测试条件。0.1.0 板测涵盖数字回环及编解码器运行，未连接 J5 至 J7 的模拟回环线。0.2.0 增加输入前端验证。当前源码的验收状态以本工程 `fpga-flow ip acceptance audit` 为准。
+[验证记录](docs/validation.zh-CN.md)列出复现步骤、测试范围和实测数据。使用 `fpga-flow ip acceptance audit` 检查本地工程。
 
 [版本记录](CHANGELOG.zh-CN.md) · [硬件许可](LICENSES/CERN-OHL-W-2.0.txt) · [软件许可](LICENSES/Apache-2.0.txt) · [文档许可](LICENSES/CC-BY-4.0.txt)

@@ -26,7 +26,10 @@ def simulate(quick):
     if quick:
         jobs = [("tb_audio", 48000, 24, 32)]
     else:
-        jobs += [("tb_axil",), ("tb_held",)]
+        jobs += [("tb_axil",), ("tb_held",), ("tb_guard",)]
+        jobs += [("tb_queue",d) for d in (16,32,64,128,256,512,1024)]
+        jobs += [("tb_protected",r,b,s) for r in rates
+                 for b,s in [(16,16),(16,32),(24,32)]]
     with tempfile.TemporaryDirectory(dir=out) as work:
         def invoke(log, *args):
             result = subprocess.run(args, cwd=work, stdout=subprocess.PIPE,
@@ -40,10 +43,17 @@ def simulate(quick):
         for top, *params in jobs:
             name = "_".join(map(str, [top, *params]))
             overrides = []
-            for key, value in zip(("RATE", "BITS", "SLOT"), params):
+            keys=("D",) if top=="tb_queue" else ("RATE", "BITS", "SLOT")
+            for key, value in zip(keys, params):
                 overrides.extend(["-generic_top", f"{key}={value}"])
             log = invoke(name + ".xsim.log", "xelab", "-a", "-R", "-timescale", "1ns/1ps", "work." + top, "-s", name, *overrides)
-            if params:
+            if top=="tb_queue":
+                marker=rf"QUEUE_PASS\s+{params[0]}\b"
+            elif top=="tb_guard":
+                marker="GUARD_PASS"
+            elif top=="tb_protected":
+                marker=r"SAFE_PASS\s+%d\s+%d\s+%d\b"%tuple(params)
+            elif params:
                 rate, bits, slot = params
                 marker = rf"PASS rate=\s*{rate} bits=\s*{bits} slot=\s*{slot} decoded="
             else:
@@ -62,8 +72,13 @@ if __name__=="__main__":
     if not args.quick:
         run("gcc","-std=c11","-Wall","-Wextra","-Werror","-Isoftware","software/ssm2603.c","tests/codec.c","-o",out/"codec")
         run(out/"codec")
+        run("gcc","-std=c11","-Wall","-Wextra","-Werror","-Isoftware","tests/driver.c","-o",out/"driver")
+        run(out/"driver")
+        for depth in (16,32,64,128,256,512,1024):
+            run("yosys","-q","-p",f"read_verilog -formal -sv ip/hdl/ea_guard.sv; chparam -set DEPTH {depth} ea_guard; prep -top ea_guard; async2sync; chformal -lower; opt; sat -verify -prove-asserts -set-assumes -seq 12")
+            print("GUARD_BMC_PASS",depth,flush=True)
         run("yosys","-q","-p","read_verilog -formal -sv ip/hdl/ea_queue.sv; chparam -set DEPTH 4 ea_queue; prep -top ea_queue; memory_map; async2sync; chformal -lower; opt; sat -verify -prove-asserts -set-assumes -seq 12")
         print("EA_CHECK_OK")
         if args.result:
             args.result.parent.mkdir(parents=True,exist_ok=True)
-            args.result.write_text("held PCM, 21 serial profiles, AXI-Lite, codec host and FIFO BMC passed\n")
+            args.result.write_text("52 XSim cases, codec and register driver, FIFO and 7 guard BMC profiles passed\n")

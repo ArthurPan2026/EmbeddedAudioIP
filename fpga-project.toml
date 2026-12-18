@@ -3,7 +3,7 @@ schema_version = 2
 id = "embedded-audio-ip"
 name = "EmbeddedAudioIP"
 profile = "custom"
-version = "0.3.0"
+version = "1.0.0"
 
 [ip]
 template = "custom"
@@ -35,8 +35,8 @@ preset = "ip-standard"
 documents = ["contracts/ip-manifest.toml", "contracts/pcm-contract.json", "contracts/register-map.json"]
 
 [delivery.artifacts]
-vivado_ip = "build/fpga-flow/artifacts/releases/EmbeddedAudioIP-0.3.0-vivado-2025.2.1.zip"
-ps_driver = "build/fpga-flow/artifacts/releases/EmbeddedAudioIP-PS-Zynq7000-0.3.0.zip"
+vivado_ip = "build/fpga-flow/artifacts/releases/EmbeddedAudioIP-1.0.0-vivado-2025.2.1.zip"
+ps_driver = "build/fpga-flow/artifacts/releases/EmbeddedAudioIP-PS-Zynq7000-1.0.0.zip"
 manual_en = "build/fpga-flow/manuals/product-guide.pdf"
 manual_zh = "build/fpga-flow/manuals/product-guide.zh-CN.pdf"
 
@@ -67,6 +67,18 @@ top = "tb_axil"
 name = "tb_held"
 sources = ["tests/tb_held.sv"]
 top = "tb_held"
+[[tests.bench]]
+name = "tb_guard"
+sources = ["tests/tb_guard.sv"]
+top = "tb_guard"
+[[tests.bench]]
+name = "tb_queue"
+sources = ["tests/tb_queue.sv"]
+top = "tb_queue"
+[[tests.bench]]
+name = "tb_protected"
+sources = ["tests/tb_protected.sv"]
+top = "tb_protected"
 
 [workflow]
 schema_version = 1
@@ -116,12 +128,12 @@ timeout_seconds = 120
 toolchains = ["flow_python"]
 [workflow.stages.sim]
 kind = "test"
-description = "Serial, AXI, FIFO and codec checks"
+description = "Raw and protected serial, AXI, queue, meter, driver and bounded guard checks"
 command = ["python3", "tools/check.py", "--result", "{out_dir}/tests/audio.txt"]
 inputs = ["ip/**","software/**","tests/**","tools/check.py","contracts/**"]
 outputs = ["build/fpga-flow/tests/audio.txt"]
 success_markers = ["EA_CHECK_OK"]
-timeout_seconds = 1200
+timeout_seconds = 2400
 toolchains = ["python","vivado","gcc","yosys"]
 [workflow.stages.release]
 needs = ["sim"]
@@ -129,7 +141,7 @@ kind = "build"
 description = "Check audio profiles and package the IP and PS driver pair"
 command = ["python3", "tools/release.py", "{out_dir}/artifacts/releases"]
 inputs = ["ip/**","software/**","contracts/**","LICENSES/**","examples/**","tools/**","tests/**","VERSION","fpga-project.toml"]
-outputs = ["build/fpga-flow/artifacts/releases/EmbeddedAudioIP-0.3.0-vivado-2025.2.1.zip","build/fpga-flow/artifacts/releases/EmbeddedAudioIP-PS-Zynq7000-0.3.0.zip","build/fpga-flow/artifacts/releases/SHA256SUMS"]
+outputs = ["build/fpga-flow/artifacts/releases/EmbeddedAudioIP-1.0.0-vivado-2025.2.1.zip","build/fpga-flow/artifacts/releases/EmbeddedAudioIP-PS-Zynq7000-1.0.0.zip","build/fpga-flow/artifacts/releases/SHA256SUMS"]
 success_markers = ["EA_RELEASE_OK"]
-timeout_seconds = 1200
+timeout_seconds = 2400
 toolchains = ["python","vivado"]

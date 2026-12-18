@@ -2,7 +2,58 @@
 
 **English** · [简体中文](validation.zh-CN.md)
 
-## 0.3.0 acceptance and reproduction
+## 1.0.0 acceptance on 2026-12-18
+
+Run the host and simulation suites with FPGAFlow 1.5. The final fixed-input run passed 52 XSim cases. Raw and protected playback covered all seven rates in 16/16, 16/32 and 24/32 formats. Random queue tests exercised depths 16 through 1024 in powers of two. The other three cases cover AXI4-Lite, the guard and meter, and held PCM. Both C tests passed. Yosys checked the depth-four FIFO model and seven guard configurations for 12 steps. These bounds do not prove indefinite behavior.
+
+On Zybo Z7-20 with SSM2603, connect J5 to J7 only. Disconnect headphones and speakers. The test resets the target over JTAG and includes full-scale signals. Use a clean build directory, the tool versions below, NumPy, SciPy and pyserial. Replace USB_SERIAL with the adapter serial without its channel suffix. Use Python with assertions enabled. The loopback image uses the reference PS configuration and BSP, plus two test GPIOs accessed by address.
+
+```sh
+vivado -mode batch -source tools/build.tcl
+vitis -s tools/ea_platform.py
+vitis -s tools/ea_app.py
+mkdir -p build/ea100/final
+vivado -mode batch -source tools/package.tcl -tclargs build/ea100/final/ip_repo/ArthurPanFPGA/embedded_audio_ip
+vivado -mode batch -source examples/loopback/board.tcl -tclargs 48000 32
+bash examples/loopback/compile.sh -DFULL -DSOAK=180
+python3 examples/loopback/run.py Line48 48000_32 USB_SERIAL
+python3 examples/loopback/verify.py build/ea100/final/Line48
+(cd build/ea100/final && python3 ../../../examples/loopback/timing.py)
+```
+
+For other rates change both the board arguments and the run profile. Use a fresh directory name per run. At 48 kHz substitute -DEDGE, -DSWITCH or -DGUARD for the FULL and SOAK options. Repeat GUARD with TX depth 1024. Each trial stores 0.5 s of stereo signed 24-bit samples in little-endian 32-bit words per window after 0.2 s warm-up. The long test checks the entire interval on the PS against the previous millisecond of the periodic signal with a 1% full-scale threshold. The short recording cannot capture power-on transients.
+
+| 48 kHz measurement | Result |
+|---|---|
+| 1 kHz at −6 dBFS, headphone code 118, unity | THD+N −72.44 / −72.21 dB over 20 Hz to 20 kHz. Channel difference 0.049 dB |
+| Left channel, 250 Hz at −6 dBFS | Largest adjacent step as a fraction of full scale was 0.98% steady, 0.98% for gain changes and 0.98% for mute |
+| Gaps of 35 and 1027 frames, eight repetitions each | Left step fell from 29.38% to 2.75% at depth 32 and from 29.16% to 0.98% at depth 1024. Refill increased silent slots from 8 to 16 and from 8 to 296 |
+| Invert a live sine wave | 54.18% left step without a transition. All 128 driver-mediated switches passed the 2% step, silence and recovery checks |
+| 12 kHz repeating positive-positive-negative-negative waveform | With a −4 dB cap, effective gain changed by 0.0024 dB between −12 and 0 dBFS. This is a static ceiling, not a true-peak detector |
+
+The loop includes the DAC, cable and ADC. These measurements do not characterize a headphone load, microphone input, external clock loss, independent jitter or thermal drift. A low watermark can attenuate audio before the FIFO empties. Continue feeding zeros through transitions. See PCM-001 for digital alignment checks. The watermarks and recovery results depend on this FIFO and serializer.
+
+### Seven-rate board loopback
+
+Dual PLLs, 24-bit samples and 32-bit slots. The 11 runs cover 446 windows and 26036000 frames including injected gaps and digital controls. All 11000 protected starts avoided unexpected underruns. Each of 132 fault injections triggered TX underrun, RX overflow and monitor drop. The seven normal runs covered 23588000 frames without unexpected underruns, overflows, monitor drops or capture sequence gaps. Dual-tone endurance tests totaled 390 seconds. The 16-bit formats were simulated only.
+
+| Rate (kHz) | Soak (s) | Left THD+N (dB) | Right THD+N (dB) | Loop delay (frames) |
+|---|---|---|---|---|
+| 8 | 30 | −68.19 | −68.49 | 38 |
+| 12 | 30 | −67.72 | −68.17 | 39 |
+| 16 | 30 | −74.33 | −74.65 | 39 |
+| 24 | 30 | −71.96 | −71.67 | 38 |
+| 32 | 30 | −72.06 | −71.54 | 40 |
+| 48 | 180 | −72.44 | −72.21 | 38 |
+| 96 | 60 | −72.75 | −72.52 | 17 |
+
+1 kHz at −6 dBFS, headphone code 118 and unity gain. The band starts at 20 Hz and ends at 20 kHz or one bin below Nyquist, whichever is lower. Both channels correlated negatively with the digital pseudorandom reference at every rate and had matching delays. Check polarity and delay before mixing with dry audio. [Rates, gains and single-tone crosstalk](measurements/rates.csv) · [Timing margins and image digests for eight builds](measurements/timing.csv)
+
+![Stalls and recovery for both queue depths](measurements/loopback.png)
+
+Each depth covered 14 gap lengths and eight repeats per mode. The labels show maximum adjacent steps, which alone cannot predict audibility. For a 30-frame gap at depth 32, neither mode underruns and early attenuation increases the step from about 0.98% to 2.78%. [32-frame data](measurements/guard-32.csv) · [1024-frame data](measurements/guard-1024.csv)
+
+## Historical 0.3.0 acceptance and reproduction
 
 With FPGAFlow 1.5, review the acceptance scope in the [product guide](product-guide.md). The table lists checks for this version. Consult the run records of the current checkout for actual results.
 
@@ -89,6 +140,6 @@ BSP usleep initially gave 479520 frames because rounding to 333 counts per micro
 | audio.xsa | `1ccfa22c5fb3626966ce945b4186a81e9e996e39f5ac60a311519e5fb2a1b1c8` |
 | audio_demo.elf | `2736d8f53b4c0468ce588bd422f2edb326fff3ef806524a33e3690664188468e` |
 
-## Open analog tests
+## Historical 0.1.0 analog test plan
 
 Connect J5 to J7 with a stereo cable, disable bypass, select line input and lower headphone gain. Capture PCM for single-channel, two-tone, silence and sweep tests. Check order, clipping, frequency, gain imbalance, crosstalk and correlation delay. Test J6 separately. Long runs must cover error deltas, resets, temperature drift and route changes.

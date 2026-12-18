@@ -2,6 +2,13 @@
 
 [English](CHANGELOG.md) · **简体中文**
 
+## 1.0.0
+
+- 增加可选的预填充、软静音、水位保护和恢复。CONTROL 位 6 为零时保留直通控制，改变模式前复位音频流。
+- 增加增益上限、最接近偶数舍入和实际消费帧计量。非单位增益结果与旧版截断相比可能相差一个 24 位最低有效位。
+- 采集与监听深度独立可选，大队列推断块 RAM。增加 Zybo 模拟测试。清单默认时钟改为 RTL 同款双 PLL，迁移时显式指定 CLOCK_SOURCE。
+- 保留 ABI 和 VLNV，重新生成 core revision 2 并使用配套驱动。
+
 ## 0.3.0
 
 Vivado 标识改为 `ArthurPanFPGA:audio:embedded_audio_ip:1.0`。旧工程请重新实例化并检查时钟、复位、AXI 与 I²S 接线。寄存器 ABI 保持 `0x00010000`。新增机器可读的集成清单，使用 Vivado XSim 独立模式验证 21 种串行配置、AXI4-Lite 和保持型 PCM。
