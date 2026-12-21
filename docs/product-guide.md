@@ -194,7 +194,7 @@ A 23-frame gap can trigger early attenuation. Maintain supply and check CDC, tim
 
 ### Create a local delivery
 
-Use FPGAFlow 1.5, Python 3.15, the docs extra, Vivado XSim, GCC and Yosys in the independent checkout. Review the acceptance scope and release plan. Replace ID and DIR with the plan identifier and delivery directory.
+Use FPGAFlow 2.0.0, Python 3.15, the docs extra, Vivado XSim, GCC and Yosys in the independent checkout. Review the acceptance scope and release plan. Replace ID and DIR with the plan identifier and delivery directory.
 
 ```sh
 fpga-flow ip acceptance plan
