@@ -17,7 +17,7 @@ source={p.as_posix():sha(p.read_bytes()) for folder in ("ip","software","contrac
         for p in files(folder)}
 source["VERSION"]=sha(Path("VERSION").read_bytes())
 digest=sha(json.dumps(source,sort_keys=True).encode())
-meta=dict(version=version,vlnv=vlnv,core_revision=3,vivado_version="2025.2.1",
+meta=dict(version=version,vlnv=vlnv,core_revision=4,vivado_version="2025.2.1",
           source_commit="tree-sha256:"+digest,canonical_source_sha256=digest)
 sums=[]
 def archive(name,prefix,items):
@@ -38,7 +38,7 @@ with tempfile.TemporaryDirectory(dir=out) as td:
     subprocess.run(["vivado","-mode","batch","-notrace","-source","tools/package.tcl","-tclargs",str(comp)],check=True)
     xml=ET.parse(comp/"component.xml")
     assert ":".join(xml.findtext("{*}"+k) for k in ("vendor","library","name","version"))==vlnv
-    assert xml.findtext(".//{*}coreRevision")=="3"
+    assert xml.findtext(".//{*}coreRevision")=="4"
     for p in files("ip/hdl"):
         assert (comp/"src"/p.name).read_bytes()==p.read_bytes()
     archive(f"EmbeddedAudioIP-{version}-vivado-2025.2.1.zip","embedded-audio-ip",

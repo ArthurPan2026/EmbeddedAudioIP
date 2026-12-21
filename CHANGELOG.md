@@ -2,6 +2,14 @@
 
 **English** · [简体中文](CHANGELOG.zh-CN.md)
 
+## 1.1.0
+
+The watchdog now registers its terminal count without moving the timeout edge. The meter uses a 41-bit accumulator for 1,024 signed 16-bit samples. Frame-based gain, mute sequencing, queue depths and the pre-gain monitor are unchanged.
+
+Use the matching driver and regenerate the instance with coreRevision 4. The Vivado VLNV remains `ArthurPanFPGA:audio:embedded_audio_ip:1.0`. BUILD stays at `0x00010001`.
+
+[Validation record](docs/validation.md)
+
 ## 1.0.1
 
 **v1.0.1** adjusts gain on audio frame boundaries. Before muting the headphone pin, the controller confirms that two complete zero-gain frames have left the serializer. Use coreRevision 3 and the matching driver.

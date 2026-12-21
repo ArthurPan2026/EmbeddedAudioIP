@@ -1,8 +1,8 @@
 # EmbeddedAudioIP
 
-**v1.0.1** adjusts gain on audio frame boundaries. Before muting the headphone pin, the controller confirms that two complete zero-gain frames have left the serializer. Use coreRevision 3 and the matching driver.
+**v1.1.0** optimizes the playback watchdog and level meter while preserving frame-based gain, mute sequencing and pre-gain monitoring. Regenerate with coreRevision 4 and use the paired driver.
 
-**English** · [简体中文](README.zh-CN.md)　|　[Product guide](docs/product-guide.md) · [Integration](docs/integration.md) · [Validation](docs/validation.md) · [Download v1.0.1](https://github.com/ArthurPan2026/EmbeddedAudioIP/releases/tag/v1.0.1)
+**English** · [简体中文](README.zh-CN.md)　|　[Product guide](docs/product-guide.md) · [Integration](docs/integration.md) · [Validation](docs/validation.md) · [Download v1.1.0](https://github.com/ArthurPan2026/EmbeddedAudioIP/releases/tag/v1.1.0)
 
 **Full-duplex stereo I²S master for Zynq-7000.** Connect AXI4-Stream PCM to an external audio codec in programmable logic. A dedicated monitor stream carries the original samples the transmitter actually consumes. Feed HDMI or a signal analyzer without applying speaker gain or mute to the monitor audio.
 
@@ -32,10 +32,10 @@ In the v1.0.0 baseline, a stereo cable connected J5 to J7 on a Zybo Z7-20. At 48
 
 ## Integrate a release
 
-Verify the release hardware and PS archives against `SHA256SUMS`, then add the extracted `ip_repo` to Vivado. Use these commands only if your [FPGAFlow](https://github.com/ArthurPan2026/FPGAFlow) catalog contains 1.0.1.
+Verify the release hardware and PS archives against `SHA256SUMS`, then add the extracted `ip_repo` to Vivado. Use these commands only if your [FPGAFlow](https://github.com/ArthurPan2026/FPGAFlow) catalog contains 1.1.0.
 
 ```sh
-fpga-flow ip add EmbeddedAudioIP@1.0.1
+fpga-flow ip add EmbeddedAudioIP@1.1.0
 fpga-flow ip validate
 fpga-flow ip generate
 ```
@@ -46,7 +46,7 @@ Map `s_axi` to a dedicated range. Follow the [programming guide](docs/programmin
 
 ## Verify and deliver from source
 
-Run from the independent IP checkout with FPGAFlow 1.5 and Python 3.15. Review the design contract and acceptance plan before running host checks and building the bilingual PDFs.
+Run from the independent IP checkout with FPGAFlow 2.0.0 and Python 3.15. Review the design contract and acceptance plan before running host checks and building the bilingual PDFs.
 
 ```sh
 fpga-flow ip review cdc

@@ -2,6 +2,14 @@
 
 [English](CHANGELOG.md) · **简体中文**
 
+## 1.1.0
+
+看门狗提前计算并寄存超时条件，超时生效周期保持不变。电平计用 41 位累加器处理 1,024 个有符号 16 位样本。逐帧增益、静音顺序、队列深度和增益前监听语义均保持不变。
+
+请使用同版驱动并以 coreRevision 4 重新生成实例。Vivado VLNV 保持为 `ArthurPanFPGA:audio:embedded_audio_ip:1.0`，BUILD 仍为 `0x00010001`。
+
+[验证记录](docs/validation.zh-CN.md)
+
 ## 1.0.1
 
 **v1.0.1** 在硬件中逐帧调节增益。关闭耳机前，控制器会确认两个完整的零增益帧已经送出。配套使用 coreRevision 3 和同版驱动。

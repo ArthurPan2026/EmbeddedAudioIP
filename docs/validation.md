@@ -1,6 +1,14 @@
-# Validation and evidence
+# Validation record
 
 **English** · [简体中文](validation.zh-CN.md)
+
+## 1.1.0 · Release RTL checks
+
+The release RTL was checked against its predecessor for 80,000 cycles. The largest sum of squares is 1,024 × (−32,768)² = 2⁴⁰. A 40-bit unsigned accumulator would wrap at that exact input.
+
+On XC7Z020-1 the routed standalone design used 1,617 LUTs and 2,829 FFs. Setup and hold slack were +1.217 and +0.225 ns. The Zybo Z7-20 headphone-to-Line In fixture had separate margins of +1.223 and +0.220 ns.
+
+At 48 kHz with 32-bit slots, 70 windows recorded 10,296,000 frames accepted and as many received. No missing frames, jumps, underflows, overflows, drops or transport errors were recorded. Only two mode 96 windows reported digital mismatch counts, both zero. The other 68 windows did not report that field. These measurements do not establish analog fidelity across all configurations.
 
 ## 1.0.1 checks on 2026-12-18
 

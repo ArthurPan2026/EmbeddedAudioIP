@@ -1,8 +1,8 @@
 # EmbeddedAudioIP
 
-**v1.0.1** 在硬件中逐帧调节增益。关闭耳机前，控制器会确认两个完整的零增益帧已经送出。配套使用 coreRevision 3 和同版驱动。
+**v1.1.0** 优化了播放看门狗和电平计。逐帧增益、静音顺序与增益前监听保持兼容。请以 coreRevision 4 重新生成实例并配套更新驱动。
 
-[English](README.md) · **简体中文**　|　[产品手册](docs/product-guide.zh-CN.md) · [接入指南](docs/integration.zh-CN.md) · [验证记录](docs/validation.zh-CN.md) · [下载 v1.0.1](https://github.com/ArthurPan2026/EmbeddedAudioIP/releases/tag/v1.0.1)
+[English](README.md) · **简体中文**　|　[产品手册](docs/product-guide.zh-CN.md) · [接入指南](docs/integration.zh-CN.md) · [验证记录](docs/validation.zh-CN.md) · [下载 v1.1.0](https://github.com/ArthurPan2026/EmbeddedAudioIP/releases/tag/v1.1.0)
 
 **面向 Zynq-7000 的全双工立体声 I²S 主机。** 在可编程逻辑中连接 AXI4-Stream PCM 与外部音频编解码器。监听端口只输出发送器实际取走的原始样本，便于同步送往 HDMI 或信号分析模块。调整扬声器增益或静音时，监听数据保持原始幅值。
 
@@ -32,21 +32,21 @@ v1.0.0 历史对照中，Zybo Z7-20 的 J5 输出经线缆回接 J7。48 kHz 下
 
 ## 接入现有工程
 
-从本版 Release 获取配套的 Vivado IP 与 PS 驱动，核验 `SHA256SUMS` 后将 `ip_repo` 加入 Vivado。只有在 [FPGAFlow](https://github.com/ArthurPan2026/FPGAFlow) 使用的目录已收录 1.0.1 时才使用下列命令。
+从本版 Release 获取配套的 Vivado IP 与 PS 驱动，核验 `SHA256SUMS` 后将 `ip_repo` 加入 Vivado。只有在 [FPGAFlow](https://github.com/ArthurPan2026/FPGAFlow) 使用的目录已收录 1.1.0 时才使用下列命令。
 
 ```sh
-fpga-flow ip add EmbeddedAudioIP@1.0.1
+fpga-flow ip add EmbeddedAudioIP@1.1.0
 fpga-flow ip validate
 fpga-flow ip generate
 ```
 
-在空白 Block Design 中执行 `.fpga-flow-ip/integrate.tcl`。按 `drivers.json` 引入驱动，并根据[接入指南](docs/integration.zh-CN.md)连接时钟、复位、AXI、PCM 和板级引脚。**先核对 CLOCK_SOURCE**，1.0.1 清单默认使用 100 MHz 输入，Zybo Z7-20 示例使用双 PLL，若要显式指定可追加 `--set EmbeddedAudioIP.CLOCK_SOURCE=1`。
+在空白 Block Design 中执行 `.fpga-flow-ip/integrate.tcl`。按 `drivers.json` 引入驱动，并根据[接入指南](docs/integration.zh-CN.md)连接时钟、复位、AXI、PCM 和板级引脚。**先核对 CLOCK_SOURCE**，1.1.0 清单默认使用 100 MHz 输入，Zybo Z7-20 示例使用双 PLL，若要显式指定可追加 `--set EmbeddedAudioIP.CLOCK_SOURCE=1`。
 
 将 `s_axi` 映射到独立地址段。按[寄存器和驱动](docs/programming.zh-CN.md)读取偏移 `0x00` 的标识 `0x45414950` 和偏移 `0x04` 的 ABI `0x00010000`。数字回环中应看到收发计数递增且错误计数保持不变。由旧版本迁移至 `ArthurPanFPGA:audio:embedded_audio_ip:1.0` 时，重新实例化并检查连接。
 
 ## 从源码验证与交付
 
-以下命令在独立 IP 仓库根目录执行，需要 FPGAFlow 1.5 和 Python 3.15。先检查契约和验收计划，再执行主机检查与双语 PDF 构建。
+以下命令在独立 IP 仓库根目录执行，需要 FPGAFlow 2.0.0 和 Python 3.15。先检查契约和验收计划，再执行主机检查与双语 PDF 构建。
 
 ```sh
 fpga-flow ip review cdc

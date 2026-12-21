@@ -4,7 +4,7 @@
 
 ## Architecture and selection
 
-EmbeddedAudioIP 1.0.1 plays and captures stereo audio simultaneously on Zynq-7000. Each time the transmitter consumes a PCM frame, it submits the original data to the monitor path. Speaker volume changes leave the monitor signal intact. During an underrun the serializer inserts silence without adding a monitor sample.
+EmbeddedAudioIP 1.1.0 plays and captures stereo audio simultaneously on Zynq-7000. Each time the transmitter consumes a PCM frame, it submits the original data to the monitor path. Speaker volume changes leave the monitor signal intact. During an underrun the serializer inserts silence without adding a monitor sample.
 
 ![Solid arrows carry samples. Dashed arrows show control.](figures/audio-overview.svg)
 
@@ -23,7 +23,7 @@ Both directions share one sample rate. The application supplies DMA, rate conver
 
 ## Managed headphone output
 
-Version 1.0.1 preserves the ABI and legacy playback controls. Use the new API with BUILD 0x00010001 and CAPS bit 3. Pair the hardware with the matching driver. Older binaries may check BUILD strictly.
+Version 1.1.0 preserves the ABI and legacy playback controls. Use the new API with BUILD 0x00010001 and CAPS bit 3. Pair the hardware with the matching driver. Older binaries may check BUILD strictly.
 
 | Offset | Access | Function |
 |---|---|---|
@@ -97,7 +97,7 @@ All three queues run on `aclk`. A full queue can accept a new frame on the cycle
 | 1 | 100 MHz | Two PLLs generate 48 MHz and then 12.288 MHz |
 | 2 | 100 MHz | A fractional MMCM generates 12.288 MHz |
 
-The 1.0.1 manifest, RTL and Zybo example default to 1. The reference `aclk` is 100 MHz. Hold `aresetn` low until the reference stabilizes, then release synchronously to the control clock. A synchronized lock indication enables the master clock divider. The data path releases reset synchronously in each domain. Software reset discards queued and in-flight data.
+The 1.1.0 manifest, RTL and Zybo example default to 1. The reference `aclk` is 100 MHz. Hold `aresetn` low until the reference stabilizes, then release synchronously to the control clock. A synchronized lock indication enables the master clock divider. The data path releases reset synchronously in each domain. Software reset discards queued and in-flight data.
 
 ### I²S timing
 
@@ -139,7 +139,7 @@ Serialize `ea_snapshot` calls. Compute unsigned differences of cumulative counts
 
 ## Bring-up and diagnostics
 
-1. Check both ZIP digests. Add the extracted `ip_repo` to Vivado 2025.2.1 and instantiate `ArthurPanFPGA:audio:embedded_audio_ip:1.0`, coreRevision 3. Recreate older instances and review connections. Wire the interfaces above and allocate a dedicated address range.
+1. Check both ZIP digests. Add the extracted `ip_repo` to Vivado 2025.2.1 and instantiate `ArthurPanFPGA:audio:embedded_audio_ip:1.0`, coreRevision 4. Recreate older instances and review connections. Wire the interfaces above and allocate a dedicated address range.
 2. Call `ea_configure` using `ea.h` from `Audio/Lib` and the assigned base address. For −1 check ID, ABI, sample rate and word width. For −2 check clocks and reset. Read FORMAT separately for slot width.
 3. Keep hardware mute asserted. Prepare nonzero PCM, enable TX, RX and digital loopback and drain both output streams. Across two snapshots playback and capture should advance without new errors. Stop streaming and disable loopback.
 4. On Zybo Z7-20, configure the SSM2603 via XIicPs at 7-bit address 0x1A. Select line or microphone input in `ssm_init`. A successful write confirms bus transfer only. Set gain to zero, unmute the codec, set EA_ALLOW_OUTPUT and EA_RAMP, then raise gain gradually. A step of up to 64 per frame gives a full-scale ramp of about 10.67 ms at 48 kHz.
@@ -181,6 +181,8 @@ Run `python3 tools/check.py`. The `tb_held` bench also checks right-channel isol
 
 ## Verification and delivery
 
+**1.1.0 loopback** · At 48 kHz with 32-bit slots, 70 windows totaled 10,296,000 frames in each direction without transport errors.
+
 **1.0.1 standalone results**
 
 | Test category | Result and scope |
@@ -198,7 +200,7 @@ Use FPGAFlow 2.0.0, Python 3.15, the docs extra, Vivado XSim, GCC and Yosys in t
 
 ```sh
 fpga-flow ip acceptance plan
-fpga-flow release-plan --version 1.0.1
+fpga-flow release-plan --version 1.1.0
 fpga-flow release-run --plan-id ID
 fpga-flow ip delivery verify DIR
 fpga-flow ip acceptance audit

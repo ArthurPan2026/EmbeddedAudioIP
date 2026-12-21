@@ -4,7 +4,7 @@
 
 ## 功能与选型
 
-EmbeddedAudioIP 1.0.1 在 Zynq-7000 上同时播放和采集双声道音频。发送器每取走一帧 PCM，就向监听通路提交一次原始数据。调节扬声器电平不会改变监听数据。欠流时串行端补零，监听端不会凭空增加样本。
+EmbeddedAudioIP 1.1.0 在 Zynq-7000 上同时播放和采集双声道音频。发送器每取走一帧 PCM，就向监听通路提交一次原始数据。调节扬声器电平不会改变监听数据。欠流时串行端补零，监听端不会凭空增加样本。
 
 ![音频通路。实线表示样本传输，虚线表示控制通路。](figures/audio-overview.zh-CN.svg)
 
@@ -23,7 +23,7 @@ EmbeddedAudioIP 1.0.1 在 Zynq-7000 上同时播放和采集双声道音频。�
 
 ## 受控耳机输出
 
-版本 1.0.1 保留 ABI 和原始播放接口。仅在 BUILD 为 0x00010001 且 CAPS 位 3 有效时使用新接口。用配套的硬件、驱动和寄存器定义。旧程序可能严格检查 BUILD。
+版本 1.1.0 保留 ABI 和原始播放接口。仅在 BUILD 为 0x00010001 且 CAPS 位 3 有效时使用新接口。用配套的硬件、驱动和寄存器定义。旧程序可能严格检查 BUILD。
 
 | Offset | Access | 功能 |
 |---|---|---|
@@ -97,7 +97,7 @@ CONTROL 位 6（EA_SAFE）随 TX 一起设置。直通模式保留原启停语�
 | 1 | 100 MHz | 两级 PLL，先生成 48 MHz，再生成 12.288 MHz |
 | 2 | 100 MHz | 分数分频 MMCM，输出 12.288 MHz |
 
-1.0.1 清单、RTL 和 Zybo 示例均默认选择 1。参考设计 `aclk` 为 100 MHz。保持 `aresetn` 为低，待参考源稳定后在控制域同步释放。锁定信号经同步后允许主时钟分频。数据通路在两个时钟域分别同步释放复位。软件复位会丢弃队列和在途数据。
+1.1.0 清单、RTL 和 Zybo 示例均默认选择 1。参考设计 `aclk` 为 100 MHz。保持 `aresetn` 为低，待参考源稳定后在控制域同步释放。锁定信号经同步后允许主时钟分频。数据通路在两个时钟域分别同步释放复位。软件复位会丢弃队列和在途数据。
 
 ### I²S 时序
 
@@ -139,7 +139,7 @@ FPGA 输出 `mclk_out`、`bclk` 和两路同相左右声道时钟。BCLK 频率�
 
 ## 首次接入与故障定位
 
-1. 核对两份 ZIP 的 SHA-256。将解压后的 `ip_repo` 加入 Vivado 2025.2.1，实例化 `ArthurPanFPGA:audio:embedded_audio_ip:1.0`，coreRevision 为 3。从旧版迁移时重新实例化并核查连线。按前述接口表连接，分配独立地址段。
+1. 核对两份 ZIP 的 SHA-256。将解压后的 `ip_repo` 加入 Vivado 2025.2.1，实例化 `ArthurPanFPGA:audio:embedded_audio_ip:1.0`，coreRevision 为 4。从旧版迁移时重新实例化并核查连线。按前述接口表连接，分配独立地址段。
 2. 使用 `Audio/Lib` 中的 `ea.h` 和实际基地址调用 `ea_configure`。返回 −1 时核查 ID、ABI、采样率和有效字长。返回 −2 时检查时钟和复位。另读 FORMAT 确认槽宽。
 3. 保持外部硬件静音，准备非零 PCM，开启 TX、RX 和数字回环，保持输出流可读。比较两次快照，播放与接收应递增，错误无新增。停流后关闭回环。
 4. Zybo Z7-20 通过 XIicPs 在 7 位地址 0x1A 配置 SSM2603。调用 `ssm_init` 选择线路或麦克风输入。总线写成功只证明传输完成。增益置零后解除编解码器静音，启用 EA_ALLOW_OUTPUT 与 EA_RAMP，逐步提高增益。常规渐变每帧最多变化 64，48 kHz 时全量程渐变约 10.67 ms。
@@ -181,6 +181,8 @@ FPGA 输出 `mclk_out`、`bclk` 和两路同相左右声道时钟。BCLK 频率�
 
 ## 验证范围与交付
 
+**1.1.0 回环** · 48 kHz、32 位槽宽下，70 个窗口各累计接收和发送 10,296,000 帧，未见传输异常。
+
 **1.0.1 独立 IP 验证记录**
 
 | 验证项目与范围 | 结果与边界 |
@@ -198,7 +200,7 @@ FPGA 输出 `mclk_out`、`bclk` 和两路同相左右声道时钟。BCLK 频率�
 
 ```sh
 fpga-flow ip acceptance plan
-fpga-flow release-plan --version 1.0.1
+fpga-flow release-plan --version 1.1.0
 fpga-flow release-run --plan-id ID
 fpga-flow ip delivery verify DIR
 fpga-flow ip acceptance audit
