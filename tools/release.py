@@ -10,7 +10,8 @@ out.mkdir(parents=True,exist_ok=True)
 version=Path("VERSION").read_text().strip()
 vlnv="ArthurPanFPGA:audio:embedded_audio_ip:1.0"
 def files(folder):
-    return sorted(p for p in Path(folder).rglob("*") if p.is_file() and "__pycache__" not in p.parts)
+    return sorted(p for p in Path(folder).rglob("*") if p.is_file()
+                  and not {"__pycache__", ".Xil"}.intersection(p.parts))
 def sha(data):
     return hashlib.sha256(data).hexdigest()
 source={p.as_posix():sha(p.read_bytes()) for folder in ("ip","software","contracts","LICENSES","tools","examples","tests")
