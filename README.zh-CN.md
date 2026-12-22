@@ -1,6 +1,6 @@
 # EmbeddedAudioIP
 
-**v1.2.0** 新增可选的异步采样率转换、EVIP 采样参考与耳机插拔状态接口。Zybo Z7 原板的 J5 未引出检测信号。详见[接线和限制](docs/asrc.zh-CN.md)。
+**v1.2.0** 新增可选的异步采样率转换和 EVIP 采样参考。详见[接线和限制](docs/asrc.zh-CN.md)。
 
 [English](README.md) · **简体中文**　|　[产品手册](docs/product-guide.zh-CN.md) · [接入指南](docs/integration.zh-CN.md) · [验证记录](docs/validation.zh-CN.md) · [上一版 v1.1.0](https://github.com/ArthurPan2026/EmbeddedAudioIP/releases/tag/v1.1.0)
 

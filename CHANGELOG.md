@@ -4,7 +4,7 @@
 
 ## 1.2.0
 
-Add an optional seven-rate to 48 kHz converter, an EVIP sample reference monitor and a debounced jack API. Stock Zybo Z7 reports detection unavailable. I²S ports, registers and native rates are unchanged.
+Add an optional seven-rate to 48 kHz converter and an EVIP sample reference monitor. I²S ports, registers and native rates are unchanged.
 
 ## 1.1.0
 

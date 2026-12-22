@@ -189,10 +189,6 @@ For a shared 48 kHz source, use the monitor PCM directly. Feed sample_ce to ea_e
 
 Import ea_asrc48.sv and its initialization table from ip/adapters. Select IN_HZ at build time for 32, 44.1, 48, 88.2, 96, 176.4 or 192 kHz. Use TRACK=1 for continuous live sources and TRACK=0 for files with backpressure. Cross asynchronous inputs through a CDC FIFO first. Mute and reset on source changes. See docs/asrc.md in the hardware archive for wiring and limits.
 
-**Plug status**
-
-Stock J5 has no detection signal. ssm_zybo_jack_state() returns EA_JACK_UNAVAILABLE. Keep manual routing. With an external detection switch, call ea_jack_update every 5 ms and require four matching observations.
-
 <!-- pagebreak -->
 
 ## Verification and delivery

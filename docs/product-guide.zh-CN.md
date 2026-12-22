@@ -189,10 +189,6 @@ FPGA 输出 `mclk_out`、`bclk` 和两路同相左右声道时钟。BCLK 频率�
 
 手动导入 ip/adapters 下的 ea_asrc48.sv 和对应的初始化表。IN_HZ 在编译期选择 32、44.1、48、88.2、96、176.4 或 192 kHz。实时连续源用 TRACK=1，允许背压的文件源用 TRACK=0。异步输入先通过跨时钟域 FIFO。切换音源前先静音并复位。完整接线和限制见硬件包 docs/asrc.zh-CN.md。
 
-**插头状态**
-
-原板 J5 无独立检测信号。ssm_zybo_jack_state() 返回 EA_JACK_UNAVAILABLE。保持手动选路。带检测开关的扩展板可每 5 ms 调用 ea_jack_update，连续四次一致后确认状态。
-
 <!-- pagebreak -->
 
 ## 验证范围与交付

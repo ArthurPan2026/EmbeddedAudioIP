@@ -1,6 +1,6 @@
 # EmbeddedAudioIP
 
-**v1.2.0** adds optional asynchronous rate conversion, EVIP sample timing and jack status. Stock Zybo Z7 J5 has no detect signal. See [wiring and limits](docs/asrc.md).
+**v1.2.0** adds optional asynchronous rate conversion and EVIP sample timing. See [wiring and limits](docs/asrc.md).
 
 **English** · [简体中文](README.zh-CN.md)　|　[Product guide](docs/product-guide.md) · [Integration](docs/integration.md) · [Validation](docs/validation.md) · [Previous release v1.1.0](https://github.com/ArthurPan2026/EmbeddedAudioIP/releases/tag/v1.1.0)
 

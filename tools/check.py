@@ -90,8 +90,6 @@ if __name__=="__main__":
     if not args.quick:
         run("gcc","-std=c11","-Wall","-Wextra","-Werror","-Isoftware","software/ssm2603.c","tests/codec.c","-o",out/"codec")
         run(out/"codec")
-        run("gcc","-std=c11","-Wall","-Wextra","-Werror","-Isoftware","tests/jack.c","-o",out/"jack")
-        run(out/"jack")
         run("python3","ip/adapters/ea_coefficients.py","--check")
         run("python3","tests/asrc_response.py")
         run("python3","tests/asrc_drift.py")

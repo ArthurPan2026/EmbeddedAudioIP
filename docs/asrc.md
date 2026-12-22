@@ -1,4 +1,4 @@
-# Audio clocks, conversion and jack sensing
+# Audio clocks and sample rate conversion
 
 **English** · [简体中文](asrc.zh-CN.md)
 
@@ -16,9 +16,3 @@ All signals use 100 MHz aclk. Cross asynchronous PCM through a separate asynchro
 - TRACK=0 uses a fixed nominal ratio for backpressure-capable media and DMA. The FIR uses 64, 128 or 256 taps and interpolation across 32 phase intervals. Each quantized phase sums to 131072. Allow headroom for overshoot.
 - Startup emits zeros until primed. Starvation retains history and returns to priming. A full input queue deasserts s_ready. A tick arriving during calculation or stalled output sets missed_tick without overwriting the output. Saturation sets clipped. The adapter handles continuous streams without tail flushing. Mute and reset both endpoints at source changes to clear history and sticky flags.
 - The worst frame takes under 530 cycles of the roughly 2083 cycles available. Transfer handshakes do not define sample time.
-
-## Stock Zybo Z7
-
-Digilent schematic 500-351 revision B.2 sheet 4 connects IC4 LHPOUT and RHPOUT to J5 through C34 and C35. The third terminal is ground. No detect contact reaches the PS or PL. SSM2603 control acknowledgements, mute state and PCM levels cannot establish plug presence.
-
-`ssm_zybo_jack_state()` returns EA_JACK_UNAVAILABLE. Display detection unavailable and leave output selection manual. For an external switch, synchronize and normalize the GPIO, then call `ea_jack_update` every 5 ms with 1, 0 or a negative read error. Four matching readings confirm a change. Startup returns EA_JACK_PENDING and an error immediately invalidates the state. Presence cannot identify the attached device.
