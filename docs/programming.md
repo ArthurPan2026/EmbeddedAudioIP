@@ -4,7 +4,7 @@
 
 ## Managed headphone output
 
-Version 1.1.0 preserves the ABI and legacy playback controls. Use the new API with BUILD 0x00010001 and CAPS bit 3. Pair the hardware with the matching driver. Older binaries may check BUILD strictly.
+Version 1.2.0 preserves the ABI and legacy playback controls. Use the new API with BUILD 0x00010001 and CAPS bit 3. Pair the hardware with the matching driver. Older binaries may check BUILD strictly.
 
 | Offset | Access | Function |
 |---|---|---|

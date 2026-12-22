@@ -2,6 +2,12 @@
 
 **English** · [简体中文](validation.zh-CN.md)
 
+## 1.2.0 · Standalone adapters
+
+Vivado 2025.2.1 routed the 192 kHz to 48 kHz adapter with tracking on XC7Z020-1 at 100 MHz with 2 ns I/O delays. Setup slack was +1.294 ns and hold slack +0.199 ns. Usage was 707 LUTs, 411 FFs, 10 BRAM tiles and 4 DSPs. Other input rates were not individually routed.
+
+The integer model ran for five seconds per input rate at −1000, −100, 0, +100 and +1000 ppm across all seven rates. The largest deviation from the target level was 33 frames. Reference pulse properties use a reduced clock ratio and a 96-step bound. See [limits](asrc.md). No new board test was run. The historical loopbacks below do not cover these adapters.
+
 ## 1.1.0 · Release RTL checks
 
 The release RTL was checked against its predecessor for 80,000 cycles. The largest sum of squares is 1,024 × (−32,768)² = 2⁴⁰. A 40-bit unsigned accumulator would wrap at that exact input.

@@ -1,6 +1,12 @@
 // SPDX-License-Identifier: Apache-2.0
 #pragma once
 #include "ssm2603.h"
+#include "ea_jack.h"
+
+// J5 has no jack-detect net on the Zybo Z7 schematic (B.2, sheet 4).
+static inline EaJackState ssm_zybo_jack_state(void) {
+    return EA_JACK_UNAVAILABLE;
+}
 
 // Zybo Z7, 12.288 MHz MCLK, 48 kHz stereo in 24-bit I2S format.
 // Keep the external active-low mute asserted throughout. R2 bit 8

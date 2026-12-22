@@ -1,8 +1,8 @@
 # EmbeddedAudioIP
 
-**v1.1.0** optimizes the playback watchdog and level meter while preserving frame-based gain, mute sequencing and pre-gain monitoring. Regenerate with coreRevision 4 and use the paired driver.
+**v1.2.0** adds optional asynchronous rate conversion, EVIP sample timing and jack status. Stock Zybo Z7 J5 has no detect signal. See [wiring and limits](docs/asrc.md).
 
-**English** · [简体中文](README.zh-CN.md)　|　[Product guide](docs/product-guide.md) · [Integration](docs/integration.md) · [Validation](docs/validation.md) · [Download v1.1.0](https://github.com/ArthurPan2026/EmbeddedAudioIP/releases/tag/v1.1.0)
+**English** · [简体中文](README.zh-CN.md)　|　[Product guide](docs/product-guide.md) · [Integration](docs/integration.md) · [Validation](docs/validation.md) · [Previous release v1.1.0](https://github.com/ArthurPan2026/EmbeddedAudioIP/releases/tag/v1.1.0)
 
 **Full-duplex stereo I²S master for Zynq-7000.** Connect AXI4-Stream PCM to an external audio codec in programmable logic. A dedicated monitor stream carries the original samples the transmitter actually consumes. Feed HDMI or a signal analyzer without applying speaker gain or mute to the monitor audio.
 
@@ -32,10 +32,10 @@ In the v1.0.0 baseline, a stereo cable connected J5 to J7 on a Zybo Z7-20. At 48
 
 ## Integrate a release
 
-Verify the release hardware and PS archives against `SHA256SUMS`, then add the extracted `ip_repo` to Vivado. Use these commands only if your [FPGAFlow](https://github.com/ArthurPan2026/FPGAFlow) catalog contains 1.1.0.
+Verify the release hardware and PS archives against `SHA256SUMS`, then add the extracted `ip_repo` to Vivado. Use these commands only if your [FPGAFlow](https://github.com/ArthurPan2026/FPGAFlow) catalog contains 1.2.0.
 
 ```sh
-fpga-flow ip add EmbeddedAudioIP@1.1.0
+fpga-flow ip add EmbeddedAudioIP@1.2.0
 fpga-flow ip validate
 fpga-flow ip generate
 ```

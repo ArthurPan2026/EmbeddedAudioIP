@@ -2,6 +2,10 @@
 
 **English** · [简体中文](CHANGELOG.zh-CN.md)
 
+## 1.2.0
+
+Add an optional seven-rate to 48 kHz converter, an EVIP sample reference monitor and a debounced jack API. Stock Zybo Z7 reports detection unavailable. I²S ports, registers and native rates are unchanged.
+
 ## 1.1.0
 
 The watchdog now registers its terminal count without moving the timeout edge. The meter uses a 41-bit accumulator for 1,024 signed 16-bit samples. Frame-based gain, mute sequencing, queue depths and the pre-gain monitor are unchanged.

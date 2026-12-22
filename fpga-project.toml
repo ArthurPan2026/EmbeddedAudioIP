@@ -3,7 +3,7 @@ schema_version = 2
 id = "embedded-audio-ip"
 name = "EmbeddedAudioIP"
 profile = "custom"
-version = "1.1.0"
+version = "1.2.0"
 
 [ip]
 template = "custom"
@@ -35,8 +35,8 @@ preset = "ip-standard"
 documents = ["contracts/ip-manifest.toml", "contracts/pcm-contract.json", "contracts/register-map.json"]
 
 [delivery.artifacts]
-vivado_ip = "build/fpga-flow/artifacts/releases/EmbeddedAudioIP-1.1.0-vivado-2025.2.1.zip"
-ps_driver = "build/fpga-flow/artifacts/releases/EmbeddedAudioIP-PS-Zynq7000-1.1.0.zip"
+vivado_ip = "build/fpga-flow/artifacts/releases/EmbeddedAudioIP-1.2.0-vivado-2025.2.1.zip"
+ps_driver = "build/fpga-flow/artifacts/releases/EmbeddedAudioIP-PS-Zynq7000-1.2.0.zip"
 manual_en = "build/fpga-flow/manuals/product-guide.pdf"
 manual_zh = "build/fpga-flow/manuals/product-guide.zh-CN.pdf"
 
@@ -87,6 +87,11 @@ top = "tb_queue"
 name = "tb_protected"
 sources = ["tests/tb_protected.sv"]
 top = "tb_protected"
+
+[[tests.bench]]
+name = "tb_asrc"
+sources = ["tests/tb_asrc.sv","ip/adapters/ea_asrc48.sv","ip/adapters/ea_evip_ref.sv"]
+top = "tb_asrc"
 
 [workflow]
 schema_version = 1
@@ -148,8 +153,8 @@ needs = ["sim"]
 kind = "build"
 description = "Check audio profiles and package the IP and PS driver pair"
 command = ["python3", "tools/release.py", "{out_dir}/artifacts/releases"]
-inputs = ["ip/**","software/**","contracts/**","LICENSES/**","examples/**","tools/**","tests/**","VERSION","fpga-project.toml"]
-outputs = ["build/fpga-flow/artifacts/releases/EmbeddedAudioIP-1.1.0-vivado-2025.2.1.zip","build/fpga-flow/artifacts/releases/EmbeddedAudioIP-PS-Zynq7000-1.1.0.zip","build/fpga-flow/artifacts/releases/SHA256SUMS"]
+inputs = ["ip/**","software/**","contracts/**","LICENSES/**","examples/**","tools/**","tests/**","docs/asrc*.md","VERSION","fpga-project.toml"]
+outputs = ["build/fpga-flow/artifacts/releases/EmbeddedAudioIP-1.2.0-vivado-2025.2.1.zip","build/fpga-flow/artifacts/releases/EmbeddedAudioIP-PS-Zynq7000-1.2.0.zip","build/fpga-flow/artifacts/releases/SHA256SUMS"]
 success_markers = ["EA_RELEASE_OK"]
 timeout_seconds = 2400
 toolchains = ["python","vivado"]
