@@ -3,12 +3,29 @@ if {[llength $argv]} {set rate [lindex $argv 0]}
 set depth 32
 if {[llength $argv]>1} {set depth [lindex $argv 1]}
 set root [pwd]
-set out $root/build/ea101/final/r${rate}_$depth
+set short [expr {[llength $argv] == 3 && [lindex $argv 2] eq "short"}]
+set base $root/build/ea101/final
+if {$short} {
+ if {$rate!=48000 || $depth!=32} {error "short profile requires 48000 32"}
+ set base $root/build/ea120
+}
+set out $base/r${rate}_$depth
 file mkdir $out
 create_project -force audio $out -part xc7z020clg400-1
 set_property board_part digilentinc.com:zybo-z7-20:part0:1.2 [current_project]
 set_property target_language Verilog [current_project]
-set_property ip_repo_paths $root/build/ea101/final/ip_repo [current_project]
+set repo $base/ip_repo
+if {$short} {
+ set repo $base/embedded-audio-ip/ip_repo
+ set fd [open $repo/ArthurPanFPGA/embedded_audio_ip/component.xml r]
+ set xml [read $fd]
+ close $fd
+ if {![regexp {coreRevision>5<} $xml]} {error "expected revision 5"}
+ set src $base/embedded-audio-ip/ip/adapters
+ add_files [list examples/loopback/short_probe.v $src/ea_asrc48.sv $src/ea_evip_ref.sv $src/ea_44100.mem]
+ set_property XPM_LIBRARIES {XPM_MEMORY} [current_project]
+}
+set_property ip_repo_paths $repo [current_project]
 update_ip_catalog
 add_files examples/loopback/probe.v
 create_bd_design ea_system
@@ -19,9 +36,12 @@ make_bd_intf_pins_external [get_bd_intf_pins ps/IIC_0]
 set_property name audio_iic [get_bd_intf_ports IIC_0*]
 create_bd_cell -type ip -vlnv ArthurPanFPGA:audio:embedded_audio_ip:1.0 audio
 set_property -dict [list CONFIG.RATE $rate CONFIG.DEPTH $depth CONFIG.RX_DEPTH 32 CONFIG.MON_DEPTH 32] [get_bd_cells audio]
-create_bd_cell -type module -reference probe tone
+if {$short} {
+ set_property -dict {CONFIG.CLOCK_SOURCE 1 CONFIG.BITS 24 CONFIG.SLOT 32} [get_bd_cells audio]
+ create_bd_cell -type module -reference short_probe tone
+} else {create_bd_cell -type module -reference probe tone}
 create_bd_cell -type ip -vlnv xilinx.com:ip:axi_interconnect:2.1 ctrl
-set_property CONFIG.NUM_MI 3 [get_bd_cells ctrl]
+set_property CONFIG.NUM_MI [expr {$short?4:3}] [get_bd_cells ctrl]
 create_bd_cell -type ip -vlnv xilinx.com:ip:proc_sys_reset:5.0 rst
 connect_bd_intf_net [get_bd_intf_pins ps/M_AXI_GP0] [get_bd_intf_pins ctrl/S00_AXI]
 connect_bd_intf_net [get_bd_intf_pins ctrl/M00_AXI] [get_bd_intf_pins audio/s_axi]
@@ -32,6 +52,17 @@ foreach {i dev dir addr} {1 gen OUTPUT 0x41200000 2 rec INPUT 0x41210000} {
  connect_bd_net [get_bd_pins ps/FCLK_CLK0] [get_bd_pins $dev/s_axi_aclk] [get_bd_pins ctrl/M0${i}_ACLK]
  connect_bd_net [get_bd_pins rst/peripheral_aresetn] [get_bd_pins $dev/s_axi_aresetn] [get_bd_pins ctrl/M0${i}_ARESETN]
  assign_bd_address -offset $addr -range 64K -target_address_space [get_bd_addr_spaces ps/Data] [get_bd_addr_segs $dev/S_AXI/Reg]
+}
+if {$short} {
+ create_bd_cell -type ip -vlnv xilinx.com:ip:axi_gpio:2.0 diag
+ set_property -dict {CONFIG.C_IS_DUAL 1 CONFIG.C_GPIO_WIDTH 32 CONFIG.C_GPIO2_WIDTH 32 CONFIG.C_ALL_OUTPUTS 1 CONFIG.C_ALL_INPUTS_2 1} [get_bd_cells diag]
+ connect_bd_intf_net [get_bd_intf_pins ctrl/M03_AXI] [get_bd_intf_pins diag/S_AXI]
+ connect_bd_net [get_bd_pins ps/FCLK_CLK0] [get_bd_pins diag/s_axi_aclk] [get_bd_pins ctrl/M03_ACLK]
+ connect_bd_net [get_bd_pins rst/peripheral_aresetn] [get_bd_pins diag/s_axi_aresetn] [get_bd_pins ctrl/M03_ARESETN]
+ assign_bd_address -offset 0x41220000 -range 64K -target_address_space [get_bd_addr_spaces ps/Data] [get_bd_addr_segs diag/S_AXI/Reg]
+ foreach {x y} {diag/gpio_io_o tone/control diag/gpio2_io_i tone/report_out audio/sample_ce tone/sample_ce} {
+  connect_bd_net [get_bd_pins $x] [get_bd_pins $y]
+ }
 }
 foreach {x y} {gen/gpio_io_o dl gen/gpio2_io_o dr rec/gpio_io_i ql rec/gpio2_io_i qr audio/s_axis_pcm_tx_tdata dout audio/s_axis_pcm_tx_tvalid vout audio/s_axis_pcm_tx_tready rout audio/m_axis_pcm_rx_tdata din audio/m_axis_pcm_rx_tvalid vin audio/m_axis_pcm_rx_tready rin audio/m_axis_pcm_monitor_tready mready} {
  connect_bd_net [get_bd_pins $x] [get_bd_pins tone/$y]
@@ -75,6 +106,7 @@ report_timing -delay_type min_max -max_paths 4 -from [get_ports rx_sdata] -file 
 report_utilization -file $out/util.rpt
 report_cdc -details -file $out/cdc.rpt
 report_bus_skew -file $out/skew.rpt
+report_route_status -file $out/route.rpt
 report_clocks -file $out/clocks.rpt
 report_drc -file $out/drc.rpt
 write_checkpoint -force $out/route.dcp

@@ -2,11 +2,54 @@
 
 **English** · [简体中文](validation.zh-CN.md)
 
+## 1.2.0 · Zybo Z7-20 short loopback
+
+One image switches between direct PCM and conversion. J5 headphone out feeds J7 line in at 48 kHz, 24 bits in 32-bit slots. Nine 0.5 s direct windows and three 5 s conversion windows total 19.5 s excluding prefill, reference checks and initialization. Each conversion window retains its final 0.5 s of PCM.
+
+| Test | Final result |
+|---|---|
+| Routed fixture | WNS +0.770 ns, WHS +0.224 ns, pulse +3.000 ns, minimum slack for three skew groups +4.085 ns. All 8,642 nets routed |
+| Digital loop | 24,000 pseudorandom stereo pairs matched exactly |
+| Analog | 1 kHz at −6 dBFS, headphone code 118. Left and right THD+N from 20 Hz to 20 kHz measured −72.27 and −71.27 dB with 0.048 dB gain difference |
+| Single-channel drive | At 1 kHz and −12 dBFS, the opposite channel's tone relative to the driven channel measured −108.08 and −106.83 dB. This is a single-bin result |
+| Gain and starvation | Gain reached silence and recovered. Deliberate starvation produced 3,736 underrun frames. The next normal window had no errors |
+| Reference | 48 pulses per normal 1 ms window. Timeout and early edges revoked validity. Faults persisted across relock and cleared on disable |
+
+**44.1 to 48 kHz** uses a phase accumulator to inject drift. Levels latch at destination ticks. A live read can differ by one frame after an enqueue or retirement. Each case played and captured 240,000 frames with no unexpected underrun, overflow, monitor drop, transport error or clipping.
+
+| Injected ppm | Final correction ppm | FIFO frames | Peak Hz at 2 Hz resolution |
+|---:|---:|---:|---:|
+| 0 | +0.34 | 128–129 | 1378 |
+| +1000 | +999.69 | 128–159 | 1380 |
+| −1000 | −999.76 | 97–129 | 1376 |
+
+**Initial anomaly and limits.** The first generic initialization run stopped on distorted left audio with a peak of 8,060,268. Both Zybo pre-bias trials passed. The generic sequence also passed after warm-up. Power history and sequencing effects remain confounded. Use the board pre-bias path. These results do not establish cold-start reliability. Four PS DDR negative-delay warnings came from the board preset. The PS initialization script matched the reference BSP. CDC reported one configuration synchronizer and 163 mailbox warnings. All three bus skew groups passed.
+
+57 XSim cases, driver checks, 35 integer model cases and formal checks for the reference, queues and output controls passed. MIC IN coverage is limited to mock bus configuration and failure handling. J6, independent oscillators, physical headphone loads, the full HDMI chain and long-term thermal drift were not tested.
+
+[UART log](measurements/v120-uart.txt) · [Direct window metrics](measurements/v120-metrics.csv) · [Timing and image digest](measurements/v120-timing.csv). Exclude fault and mute windows from steady-state audio quality metrics.
+
+### Reproduce the short test
+
+Connect only J5 to J7. Remove headphones and speakers. Select JTAG mode. Use a clean build directory with matching source and IP archive, NumPy, SciPy and pyserial. Replace USB_SERIAL with the serial without its channel suffix. These commands reset the board and load a temporary image. Do not wire J5 directly to J6.
+
+```sh
+vivado -mode batch -source tools/build.tcl
+vitis -s tools/ea_platform.py
+vitis -s tools/ea_app.py
+unzip EmbeddedAudioIP-1.2.0-vivado-2025.2.1.zip -d build/ea120
+vivado -mode batch -source examples/loopback/board.tcl -tclargs 48000 32 short
+(cd build/ea120 && python3 ../../examples/loopback/timing.py)
+bash examples/loopback/compile.sh short
+EA_SHORT=1 python3 examples/loopback/run.py accept 48000_32 USB_SERIAL
+python3 examples/loopback/short_verify.py build/ea120/accept
+```
+
 ## 1.2.0 · Standalone adapters
 
 Vivado 2025.2.1 routed the 192 kHz to 48 kHz adapter with tracking on XC7Z020-1 at 100 MHz with 2 ns I/O delays. Setup slack was +1.294 ns and hold slack +0.199 ns. Usage was 707 LUTs, 411 FFs, 10 BRAM tiles and 4 DSPs. Other input rates were not individually routed.
 
-The integer model ran for five seconds per input rate at −1000, −100, 0, +100 and +1000 ppm across all seven rates. The largest deviation from the target level was 33 frames. Reference pulse properties use a reduced clock ratio and a 96-step bound. See [limits](asrc.md). No new board test was run. The historical loopbacks below do not cover these adapters.
+The integer model ran for five seconds per input rate at −1000, −100, 0, +100 and +1000 ppm across all seven rates. The largest deviation from the target level was 33 frames. Reference pulse properties use a reduced clock ratio and a 96-step bound. See [limits](asrc.md).
 
 ## 1.1.0 · Release RTL checks
 

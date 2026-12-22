@@ -1,0 +1,2 @@
+image,setup,hold,pulse,skew_min,tx_setup,tx_hold,rx_setup,rx_hold,cdc6,cdc15,sha256
+r48000_32,0.770,0.224,3.000,4.085,146.153,151.462,121.422,163.513,1,163,2a66cb0e210fac0a928865170701f4930d6a410ddbdc330d6fa52694ac4a8070

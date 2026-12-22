@@ -2,6 +2,8 @@
 
 **English** · [简体中文](integration.zh-CN.md)
 
+Use `ssm_zybo_PrepareLine` for 48 kHz, 24-bit Zybo Z7 line loopback. Hold external mute through headphone pre-bias and ADC activation. Unmute after prefill. J6 microphone coverage is driver-only. Do not connect J5 directly to J6.
+
 ## Migrating an existing design
 
 Regenerate the instance with coreRevision 5 and check BUILD for 0x00010001. CLOCK_SOURCE=1 defaults to two PLLs with a 100 MHz reference. Select 0 explicitly for external 12.288 MHz. Use 32 TX frames for low latency or 1024 for millisecond stalls, with RX_DEPTH and MON_DEPTH set to 32. The respective prefill thresholds are 24 and 768 frames. Follow the [playback sequence](programming.md) to select managed headphone output or legacy EA_SAFE.

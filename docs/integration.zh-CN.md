@@ -2,6 +2,8 @@
 
 [English](integration.md) · **简体中文**
 
+Zybo Z7 的 48 kHz、24 位线路回录使用 `ssm_zybo_PrepareLine`。保持外部静音，先建立耳机偏置，再开启线路 ADC，预填后解除静音。J6 麦克风仅验证了驱动配置，禁止将 J5 直接接 J6。
+
 ## 从旧版迁移
 
 选择 coreRevision 5，重新生成实例并检查 BUILD 为 0x00010001。默认 CLOCK_SOURCE=1 使用 100 MHz 双 PLL。外部 12.288 MHz 设计须显式选择 0。低延迟可用 32 帧 TX，供数可能中断数毫秒时可用 1024 帧 TX，并将 RX_DEPTH、MON_DEPTH 设为 32。预填水位分别为 24 和 768 帧。按[播放顺序](programming.zh-CN.md)选择受控耳机输出或原有 EA_SAFE 模式。

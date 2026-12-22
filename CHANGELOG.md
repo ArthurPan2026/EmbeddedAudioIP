@@ -4,6 +4,8 @@
 
 ## 1.2.0
 
+Add `ssm_zybo_PrepareLine`, a short loopback fixture and microphone routing and failure checks. See the [validation record](docs/validation.md) for measurements and the initial distortion caveat.
+
 Add an optional seven-rate to 48 kHz converter and an EVIP sample reference monitor. I²S ports, registers and native rates are unchanged.
 
 ## 1.1.0

@@ -2,7 +2,9 @@
 
 **v1.2.0** 新增可选的异步采样率转换和 EVIP 采样参考。详见[接线和限制](docs/asrc.zh-CN.md)。
 
-[English](README.md) · **简体中文**　|　[产品手册](docs/product-guide.zh-CN.md) · [接入指南](docs/integration.zh-CN.md) · [验证记录](docs/validation.zh-CN.md) · [上一版 v1.1.0](https://github.com/ArthurPan2026/EmbeddedAudioIP/releases/tag/v1.1.0)
+**实板短测**　Zybo Z7-20 上，44.1 转 48 kHz 的三组频偏测试共播放并采集 72 万帧，未见传输错误。J5 接 J7，麦克风仅测驱动配置。首次通用初始化出现左声道失真，板级双工示例采用静音预偏置。
+
+[English](README.md) · **简体中文**　|　[产品手册](docs/product-guide.zh-CN.md) · [接入指南](docs/integration.zh-CN.md) · [验证记录](docs/validation.zh-CN.md) · [下载 v1.2.0](https://github.com/ArthurPan2026/EmbeddedAudioIP/releases/tag/v1.2.0)
 
 **面向 Zynq-7000 的全双工立体声 I²S 主机。** 在可编程逻辑中连接 AXI4-Stream PCM 与外部音频编解码器。监听端口只输出发送器实际取走的原始样本，便于同步送往 HDMI 或信号分析模块。调整扬声器增益或静音时，监听数据保持原始幅值。
 

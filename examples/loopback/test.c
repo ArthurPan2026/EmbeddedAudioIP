@@ -1,5 +1,6 @@
 #include "ea.h"
 #include "ea_zynq.h"
+#include "ssm2603_zybo.h"
 #include "xil_printf.h"
 #include "xparameters.h"
 #include "xiltimer.h"
@@ -197,6 +198,67 @@ static int faults(void){
  return 0;
 }
 #define TRY(a) do{int rc=(a);if(rc)return rc;}while(0)
+#ifdef SHORT
+#define DIAG ((volatile unsigned*)0x41220000)
+static unsigned page(unsigned mode,unsigned which){
+ DIAG[0]=mode|(which<<8);
+ (void)DIAG[2];
+ return DIAG[2];
+}
+static int reference_test(void){
+ if(page(0,7)!=0xea120005 || ea_configure(ip,fs,24))return 40;
+ const unsigned modes[]={8,24,8,0,8,40,8,0};
+ const unsigned expect[]={1,2,3,0,1,2,3,0};
+ for(unsigned i=0;i<8;i++){
+  unsigned mode=modes[i];
+  page(mode,0);codec.wait_us(codec.arg,500);
+  unsigned a=page(mode,5);
+  codec.wait_us(codec.arg,1000);
+  unsigned b=page(mode,5), flags=page(mode,0)&3;
+  xil_printf("REF %d %d %d\r\n",mode,flags,b-a);
+  if(flags!=expect[i] || ((flags&1)?(b-a<47||b-a>52):b!=a))return 41+i;
+ }
+ return 0;
+}
+static int track(unsigned mode,int ppm){
+ unsigned w[6][8];
+ AudioStats a,b;
+ int offset=ptr;
+ if(ea_configure(ip,fs,24)||ssm_volume(&codec,HP)||ssm_mute(&codec,0))return 50;
+ ea_write(ip,EA_CEILING,EA_UNITY);
+ ea_write(ip,EA_GAIN,EA_UNITY);
+ ea_write(ip,EA_CONTROL,EA_TX|EA_RX|EA_ALLOW_OUTPUT|EA_SAFE);
+ page(mode,0);
+ unsigned seq=IN[0]>>24,skip=0;
+ for(int j=-9600;j<240000;){
+   unsigned l=IN[0],h=IN[2];
+   if((l>>24)==seq || (((l^h)>>24)&127)){if(++skip>1000000)return 51;continue;}
+   if(j>=0 && ((l>>24)-seq)%256!=1)return 52;
+   seq=l>>24;skip=0;
+   if(j>=216000){MEM[ptr++]=s24(l);MEM[ptr++]=s24(h);}
+   j++;
+   if(j>=0 && j%48000==0){
+     for(unsigned k=0;k<8;k++)w[j/48000][k]=page(mode,k);
+     if(!j && ea_snapshot(ip,&a))return 53;
+   }
+ }
+ if(ea_snapshot(ip,&b))return 54;
+ unsigned err=ea_read(ip,EA_IRQ_STATUS);
+ ea_write(ip,EA_CONTROL,EA_MUTE);
+ page(0,0);
+ if(ssm_mute(&codec,1))return 55;
+ for(int i=0;i<6;i++){
+   xil_printf("TRACK %d %d %d",ppm,offset,i);
+   for(int k=0;k<8;k++)xil_printf(" %d",(int)w[i][k]);
+   xil_printf("\r\n");
+ }
+ xil_printf("CHECK %d %u",ppm,err);
+ for(int k=0;k<9;k++)xil_printf(" %u",(unsigned)(b.value[k]-a.value[k]));
+ xil_printf("\r\n");
+ if(err || a.epoch!=b.epoch)return 56;
+ return 0;
+}
+#endif
 #define A(f,g,b,h) TRY(run(f,g,b,h,0,EA_ALLOW_OUTPUT|EA_SAFE))
 static int suite(void){
  fs=ea_read(ip,EA_RATE);
@@ -208,7 +270,34 @@ static int suite(void){
  XIicPs_Config *cfg=XIicPs_LookupConfig(XPAR_XIICPS_0_BASEADDR);
  if(!cfg||XIicPs_CfgInitialize(&bus,cfg,cfg->BaseAddress)||XIicPs_SetSClk(&bus,100000))return 9;
  codec=ea_bus(&bus,0x1a);
+#ifdef SHORT
+ if(fs!=48000 || depth!=32 || INPUT!=EA_LINE)return 39;
+#ifdef BIAS_CONTROL
  TRY(ssm_init(&codec,fs,24,INPUT));
+#else
+ TRY(ssm_zybo_PrepareLine(&codec));
+#endif
+ TRY(reference_test());
+ TRY(run(-1,-1,0,60,0,EA_LOOP|EA_SAFE));
+ A(0,0,-60,HP);
+ A(1000,0,-12,HP);
+ A(0,1000,-12,HP);
+ A(1000,2000,-12,HP);
+ A(1000,1000,-6,HP);
+#ifdef BIAS_CONTROL
+ return 0;
+#endif
+ event=2;
+ TRY(run(250,250,-6,HP,0,EA_ALLOW_OUTPUT|EA_SAFE|EA_RAMP));
+ event=5;
+ TRY(run(250,250,-6,HP,0,EA_ALLOW_OUTPUT|EA_SAFE));
+ event=0;
+ A(1000,1000,-12,HP);
+ TRY(track(9,0));TRY(track(11,1000));TRY(track(13,-1000));
+ return 0;
+#else
+ TRY(ssm_init(&codec,fs,24,INPUT));
+#endif
  TRY(starts());
  TRY(faults());
  TRY(run(-1,-1,0,60,0,EA_LOOP|EA_SAFE));
@@ -267,9 +356,12 @@ static int suite(void){
 }
 int main(void){
  int rc=suite();
+#ifdef SHORT
+ DIAG[0]=0;
+#endif
  ea_write(ip,EA_CONTROL,EA_MUTE);
  OUT[2]=0;
- int m=ssm_mute(&codec,1);
+ int m=codec.write?ssm_mute(&codec,1):-1;
  Xil_DCacheFlush();
  xil_printf("DONE %d %d %d %d\r\n",rc,m,ptr,!!(ea_read(ip,EA_STATUS)&2));
  for(;;){}

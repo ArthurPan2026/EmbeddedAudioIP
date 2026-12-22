@@ -142,7 +142,7 @@ Serialize `ea_snapshot` calls. Compute unsigned differences of cumulative counts
 1. Check both ZIP digests. Add the extracted `ip_repo` to Vivado 2025.2.1 and instantiate `ArthurPanFPGA:audio:embedded_audio_ip:1.0`, coreRevision 5. Recreate older instances and review connections. Wire the interfaces above and allocate a dedicated address range.
 2. Call `ea_configure` using `ea.h` from `Audio/Lib` and the assigned base address. For −1 check ID, ABI, sample rate and word width. For −2 check clocks and reset. Read FORMAT separately for slot width.
 3. Keep hardware mute asserted. Prepare nonzero PCM, enable TX, RX and digital loopback and drain both output streams. Across two snapshots playback and capture should advance without new errors. Stop streaming and disable loopback.
-4. On Zybo Z7-20, configure the SSM2603 via XIicPs at 7-bit address 0x1A. Select line or microphone input in `ssm_init`. A successful write confirms bus transfer only. Set gain to zero, unmute the codec, set EA_ALLOW_OUTPUT and EA_RAMP, then raise gain gradually. A step of up to 64 per frame gives a full-scale ramp of about 10.67 ms at 48 kHz.
+4. On Zybo Z7-20, configure the SSM2603 via XIicPs at 7-bit address 0x1A. Use `ssm_zybo_PrepareLine` for line loopback. A successful write confirms bus transfer only. Set gain to zero, unmute the codec, set EA_ALLOW_OUTPUT and EA_RAMP, then raise gain gradually. A step of up to 64 per frame gives a full-scale ramp of about 10.67 ms at 48 kHz.
 5. On shutdown reduce gain, revoke output permission and mute the codec. On faults revoke permission first. Low `codec_muten` holds hardware mute.
 
 **Fault bits and recovery**
@@ -188,6 +188,8 @@ For a shared 48 kHz source, use the monitor PCM directly. Feed sample_ce to ea_e
 **Independent source to 48 kHz**
 
 Import ea_asrc48.sv and its initialization table from ip/adapters. Select IN_HZ at build time for 32, 44.1, 48, 88.2, 96, 176.4 or 192 kHz. Use TRACK=1 for continuous live sources and TRACK=0 for files with backpressure. Cross asynchronous inputs through a CDC FIFO first. Mute and reset on source changes. See docs/asrc.md in the hardware archive for wiring and limits.
+
+**1.2.0 board check** · J5 to J7 at 44.1 to 48 kHz played and captured 240,000 frames per case at 0 and ±1000 ppm without transport errors. Reference timeout and early edges passed. Initial generic startup distorted the left channel. Both pre-bias runs and a warm generic retry passed. Cold-start cause remains open. J6 coverage is driver-only.
 
 <!-- pagebreak -->
 

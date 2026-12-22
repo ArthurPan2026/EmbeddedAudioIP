@@ -6,6 +6,7 @@ rst -system
 after 1000
 targets -set -filter "name =~ \"xc7z020*\" && jtag_cable_serial == \"$cable\""
 set dir build/ea101/final
+if {[info exists ::env(EA_SHORT)] && $::env(EA_SHORT) eq "1"} {set dir build/ea120}
 set dest $dir/[lindex $argv 1]
 fpga $dir/r[lindex $argv 2]/ea_system_wrapper.bit
 targets -set -filter "name =~ \"APU*\" && jtag_cable_serial == \"$cable\""

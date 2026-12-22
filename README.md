@@ -2,7 +2,9 @@
 
 **v1.2.0** adds optional asynchronous rate conversion and EVIP sample timing. See [wiring and limits](docs/asrc.md).
 
-**English** · [简体中文](README.zh-CN.md)　|　[Product guide](docs/product-guide.md) · [Integration](docs/integration.md) · [Validation](docs/validation.md) · [Previous release v1.1.0](https://github.com/ArthurPan2026/EmbeddedAudioIP/releases/tag/v1.1.0)
+**Board check** · On Zybo Z7-20, three drift cases at 44.1 to 48 kHz played and captured 720,000 frames without transport errors. J5 fed J7. Microphone coverage is driver-only. An initial generic startup distorted the left channel. The duplex example uses muted pre-bias.
+
+**English** · [简体中文](README.zh-CN.md)　|　[Product guide](docs/product-guide.md) · [Integration](docs/integration.md) · [Validation](docs/validation.md) · [Download v1.2.0](https://github.com/ArthurPan2026/EmbeddedAudioIP/releases/tag/v1.2.0)
 
 **Full-duplex stereo I²S master for Zynq-7000.** Connect AXI4-Stream PCM to an external audio codec in programmable logic. A dedicated monitor stream carries the original samples the transmitter actually consumes. Feed HDMI or a signal analyzer without applying speaker gain or mute to the monitor audio.
 

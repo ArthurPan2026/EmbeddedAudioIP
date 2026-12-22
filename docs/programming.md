@@ -2,6 +2,8 @@
 
 **English** · [简体中文](programming.zh-CN.md)
 
+Use `ssm_zybo_PrepareLine` for 48 kHz, 24-bit Zybo Z7 line loopback. Hold external mute through headphone pre-bias and ADC activation. Unmute after prefill. J6 microphone coverage is driver-only. Do not connect J5 directly to J6.
+
 ## Managed headphone output
 
 Version 1.2.0 preserves the ABI and legacy playback controls. Use the new API with BUILD 0x00010001 and CAPS bit 3. Pair the hardware with the matching driver. Older binaries may check BUILD strictly.

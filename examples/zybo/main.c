@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 #include "ea.h"
 #include "ea_zynq.h"
+#include "ssm2603_zybo.h"
 #include "xil_printf.h"
 #include "xparameters.h"
 #include "xiltimer.h"
@@ -46,7 +47,8 @@ int main(void) {
     if(!cfg || XIicPs_CfgInitialize(&bus,cfg,cfg->BaseAddress) || XIicPs_SetSClk(&bus,100000)) goto fail;
     SsmBus codec=ea_bus(&bus,0x1a);
     ea_write(ip,EA_CONTROL,EA_TX|EA_RX|EA_MUTE);
-    int status=ssm_init(&codec,48000,24,EA_LINE);
+    int status=ssm_zybo_PrepareLine(&codec);
+    if (!status) status=ssm_volume(&codec,0x60);
     xil_printf("[EA] SSM2603 init=%d\r\n",status);
     if(status || ea_start_safe(ip,48000,24,EA_MINUS_4_DB,1)) goto fail;
     usleep(3000);

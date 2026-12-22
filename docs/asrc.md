@@ -16,3 +16,5 @@ All signals use 100 MHz aclk. Cross asynchronous PCM through a separate asynchro
 - TRACK=0 uses a fixed nominal ratio for backpressure-capable media and DMA. The FIR uses 64, 128 or 256 taps and interpolation across 32 phase intervals. Each quantized phase sums to 131072. Allow headroom for overshoot.
 - Startup emits zeros until primed. Starvation retains history and returns to priming. A full input queue deasserts s_ready. A tick arriving during calculation or stalled output sets missed_tick without overwriting the output. Saturation sets clipped. The adapter handles continuous streams without tail flushing. Mute and reset both endpoints at source changes to clear history and sticky flags.
 - The worst frame takes under 530 cycles of the roughly 2083 cycles available. Transfer handshakes do not define sample time.
+
+**Board coverage** · J5 to J7 covered 44.1 to 48 kHz at 0 and ±1000 ppm plus reference loss and recovery. The six other rates were simulated. No independent oscillator or HDMI sink was used.
